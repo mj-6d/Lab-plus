@@ -72,7 +72,7 @@ window.saveFixSettings = function() {
 window.syncNowCloud = async function(showMsg = false) {
     const labId = (document.getElementById('fix-lab-id')?.value.trim() || localStorage.getItem('labplus_lab_id') || 'lab_01');
     localStorage.setItem('labplus_lab_id', labId);
-    const url = `https://firebasedatabase.app{labId}.json`;
+            const url = 'https://firebasedatabase.app' + labId + '.json';
     try {
         await fetch(url, {
             method: 'PUT',
@@ -90,7 +90,7 @@ window.syncNowCloud = async function(showMsg = false) {
 
 window.pullNowCloud = async function() {
     const labId = (document.getElementById('fix-lab-id')?.value.trim() || localStorage.getItem('labplus_lab_id') || 'lab_01');
-    const url = `https://firebasedatabase.app{labId}.json`;
+        const url = 'https://firebasedatabase.app' + labId + '.json';
     try {
         const res = await fetch(url);
         const data = await res.json();
