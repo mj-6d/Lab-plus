@@ -883,3 +883,55 @@ openFeature = function(name) {
         manualVoicePrevOpen(name);
     }
 };
+// إصلاح مباشر لزر النداء الصوتي
+function forceOpenVoiceCall() {
+    let modal = document.getElementById('voice-modal');
+    if (!modal) {
+        const html = `
+        <div id="voice-modal" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-3">
+            <div class="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+                <div style="background:#f7be7c" class="text-slate-900 px-6 py-4 flex items-center justify-between">
+                    <h3 class="font-bold text-lg">النداء الصوتي للمرضى | Lab+</h3>
+                    <button onclick="document.getElementById('voice-modal').classList.add('hidden')" class="text-slate-800 text-xl font-bold">&times;</button>
+                </div>
+                <div id="voice-modal-body" class="p-5 space-y-3"></div>
+            </div>
+        </div>`;
+        document.body.insertAdjacentHTML('beforeend', html);
+        modal = document.getElementById('voice-modal');
+    }
+
+    const completedVisits = (typeof visits !== 'undefined' ? visits : []).filter(v => v.status === 'Completed');
+    const body = modal.querySelector('#voice-modal-body') || modal.querySelector('.p-5');
+
+    body.innerHTML = `
+        <p class="text-xs font-bold text-slate-600">المرضى المكتملة نتائجهم:</p>
+        <div class="space-y-2 max-h-60 overflow-y-auto">
+            ${completedVisits.length === 0
+                ? '<p class="text-center text-xs text-slate-400 py-4 bg-slate-50 rounded-xl">لا توجد نتائج مكتملة حالياً. أدخل نتيجة مريض واحفظها أولاً.</p>'
+                : completedVisits.map(v => `
+                <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between gap-2">
+                    <div>
+                        <p class="font-bold text-sm text-slate-800">${v.name}</p>
+                        <p class="text-[11px] text-slate-500">الباركود: ${v.barcode}</p>
+                    </div>
+                    <button onclick="speakNaturalArabic('${v.name}')" class="bg-orange-600 text-white font-bold px-3.5 py-2 rounded-xl text-xs shadow flex items-center gap-1.5">
+                        <span>🔊</span><span>مناداة</span>
+                    </button>
+                </div>`).join('')
+            }
+        </div>
+        <div class="pt-2 border-t border-slate-100 flex gap-2">
+            <input id="manual-call-input" type="text" placeholder="اكتب اسم المريض للمناداة..." class="flex-1 border border-slate-300 rounded-xl px-3 py-2 text-xs">
+            <button onclick="speakNaturalArabic(document.getElementById('manual-call-input').value.trim())" class="bg-teal-600 text-white font-bold px-4 py-2 rounded-xl text-xs">نطق</button>
+        </div>
+    `;
+    modal.classList.remove('hidden');
+}
+
+// ربط جميع أزرار النداء الصوتي في الصفحة تلقائياً
+document.querySelectorAll('button').forEach(btn => {
+    if (btn.textContent.includes('النداء الصوتي')) {
+        btn.setAttribute('onclick', 'forceOpenVoiceCall()');
+    }
+});
