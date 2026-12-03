@@ -181,17 +181,3 @@
 
     <script src="js/app.js?v=38" defer></script>
     
-        <script>
-    fetch('js/app.js?v=' + Date.now())
-      .then(r => r.text())
-      .then(code => {
-        code.split('\n').forEach((line, idx) => {
-          if (line.includes('<script') || line.trim().startsWith('<!DOCTYPE')) {
-            alert('🎯 السطر الخاطئ هو رقم: ' + (idx + 1) + '\n' + line);
-          }
-        });
-      });
-    </script>
-</body>
-</html>
-
