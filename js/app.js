@@ -370,3 +370,108 @@ openFeature = function(name) {
         originalOpenFeature(name);
     }
 };
+// 3. نظام إدارة المخزون والكواشف المتكامل
+let inventory = JSON.parse(localStorage.getItem('labplus_inventory') || JSON.stringify([
+    { id: 1, name: 'كاشف صورة الدم (CBC Diluent/Lyse)', testCode: 'CBC', lot: 'LOT-2026A', expiry: '2027-05-01', qty: 45, min: 10 },
+    { id: 2, name: 'كاشف هرمون الغدة (TSH Kit)', testCode: 'TSH', lot: 'TSH-884', expiry: '2027-02-15', qty: 8, min: 10 },
+    { id: 3, name: 'كاشف السكر (Glucose Reagent)', testCode: 'FBS', lot: 'GLU-102', expiry: '2027-08-20', qty: 120, min: 20 }
+]));
+
+function injectInventoryModal() {
+    if (document.getElementById('inv-modal')) return;
+    const html = `
+    <div id="inv-modal" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-3 overflow-y-auto">
+        <div class="bg-white rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden my-auto">
+            <div style="background:#16589e" class="text-white px-6 py-4 flex items-center justify-between">
+                <h3 class="font-bold text-lg">إدارة المخزون والكواشف | Lab+</h3>
+                <button onclick="closeModal('inv-modal')" class="text-white text-xl font-bold">&times;</button>
+            </div>
+            <div class="p-5 space-y-4 max-h-[80vh] overflow-y-auto">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                    <input id="inv-name" type="text" placeholder="اسم الكاشف أو المادة *" class="border border-slate-300 rounded-lg px-3 py-2 text-xs">
+                    <input id="inv-code" type="text" placeholder="رمز التحليل للخصم التلقائي (مثل TSH)" class="border border-slate-300 rounded-lg px-3 py-2 text-xs">
+                    <input id="inv-lot" type="text" placeholder="رقم التشغيلة (Lot Number)" class="border border-slate-300 rounded-lg px-3 py-2 text-xs">
+                    <input id="inv-exp" type="date" class="border border-slate-300 rounded-lg px-3 py-2 text-xs">
+                    <input id="inv-qty" type="number" placeholder="الكمية (عدد الاختبارات) *" class="border border-slate-300 rounded-lg px-3 py-2 text-xs">
+                    <button onclick="addInventoryItem()" class="bg-teal-600 text-white font-bold py-2 rounded-lg text-xs">+ إضافة للمخزون</button>
+                </div>
+                <div id="inv-list" class="space-y-2"></div>
+            </div>
+        </div>
+    </div>`;
+    document.body.insertAdjacentHTML('beforeend', html);
+}
+function openInventoryScreen() {
+    injectInventoryModal();
+    renderInventoryList();
+    document.getElementById('inv-modal').classList.remove('hidden');
+}
+
+function renderInventoryList() {
+    const box = document.getElementById('inv-list');
+    if (!box) return;
+    box.innerHTML = inventory.map(item => {
+        const isLow = item.qty <= item.min;
+        return `<div class="p-3 rounded-xl border ${isLow ? 'border-red-400 bg-red-50' : 'border-slate-200 bg-white'} flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div>
+                <p class="font-bold text-slate-800 text-sm">${item.name} ${isLow ? '<span style="color:#dc2626;font-size:11px;">(⚠️ رصيد منخفض)</span>' : ''}</p>
+                <p class="text-slate-500 mt-0.5">التشغيلة: <strong>${item.lot || '-'}</strong> | الصلاحية: <strong>${item.expiry || '-'}</strong> | التحليل: <strong>${item.testCode || 'عام'}</strong></p>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="font-extrabold text-sm ${isLow ? 'text-red-600' : 'text-teal-700'}">${item.qty} اختبار</span>
+                <button onclick="adjustStock(${item.id}, -1)" class="bg-slate-200 px-2 py-1 rounded font-bold">-1</button>
+                <button onclick="adjustStock(${item.id}, 10)" class="bg-teal-100 text-teal-800 px-2 py-1 rounded font-bold">+10</button>
+            </div>
+        </div>`;
+    }).join('');
+}
+
+function addInventoryItem() {
+    const name = document.getElementById('inv-name').value.trim();
+    const qty = Number(document.getElementById('inv-qty').value);
+    if (!name || !qty) { alert('يرجى إدخال اسم الكاشف والكمية.'); return; }
+    inventory.unshift({
+        id: Date.now(),
+        name,
+        testCode: document.getElementById('inv-code').value.trim().toUpperCase(),
+        lot: document.getElementById('inv-lot').value.trim(),
+        expiry: document.getElementById('inv-exp').value,
+        qty,
+        min: 10
+    });
+    localStorage.setItem('labplus_inventory', JSON.stringify(inventory));
+    document.getElementById('inv-name').value = '';
+    document.getElementById('inv-qty').value = '';
+    renderInventoryList();
+}
+
+function adjustStock(id, delta) {
+    const item = inventory.find(i => i.id === id);
+    if (item) {
+        item.qty = Math.max(0, item.qty + delta);
+        localStorage.setItem('labplus_inventory', JSON.stringify(inventory));
+        renderInventoryList();
+    }
+}
+
+// ربط الخصم التلقائي عند حفظ نتائج التحاليل وفتح شاشة المخزون
+const prevSaveReport = saveAndPrintReport;
+saveAndPrintReport = function() {
+    if (currentResultVisit) {
+        currentResultVisit.tests.forEach(t => {
+            const invItem = inventory.find(i => i.testCode === t.code);
+            if (invItem && invItem.qty > 0) invItem.qty -= 1;
+        });
+        localStorage.setItem('labplus_inventory', JSON.stringify(inventory));
+    }
+    prevSaveReport();
+};
+
+const prevOpenFeature = openFeature;
+openFeature = function(name) {
+    if (name.includes('المخزون') || name.includes('المختبر')) {
+        openInventoryScreen();
+    } else {
+        prevOpenFeature(name);
+    }
+};
