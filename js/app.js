@@ -935,3 +935,69 @@ document.querySelectorAll('button').forEach(btn => {
         btn.setAttribute('onclick', 'forceOpenVoiceCall()');
     }
 });
+// 9. نظام التحاليل المركبة (CBC & GUE)
+const compoundPanels = {
+    'CBC': [
+        { code: 'WBC', name: 'WBC (White Blood Cells)', unit: '10^9/L', range: '4.0 - 11.0' },
+        { code: 'LYM', name: 'Lymphocytes %', unit: '%', range: '20.0 - 45.0' },
+        { code: 'GRA', name: 'Granulocytes %', unit: '%', range: '45.0 - 75.0' },
+        { code: 'RBC', name: 'RBC (Red Blood Cells)', unit: '10^12/L', range: '4.2 - 5.9' },
+        { code: 'HGB', name: 'Hemoglobin (HGB)', unit: 'g/dL', range: '12.0 - 17.5' },
+        { code: 'HCT', name: 'Hematocrit (HCT)', unit: '%', range: '36.0 - 52.0' },
+        { code: 'MCV', name: 'MCV', unit: 'fL', range: '80.0 - 100.0' },
+        { code: 'MCH', name: 'MCH', unit: 'pg', range: '27.0 - 33.0' },
+        { code: 'MCHC', name: 'MCHC', unit: 'g/dL', range: '32.0 - 36.0' },
+        { code: 'PLT', name: 'Platelets (PLT)', unit: '10^9/L', range: '150 - 450' }
+    ],
+    'GUE': [
+        { code: 'GUE_COL', name: 'Color', unit: '-', range: 'Yellow' },
+        { code: 'GUE_APP', name: 'Appearance', unit: '-', range: 'Clear' },
+        { code: 'GUE_PH', name: 'pH', unit: '-', range: '5.0 - 7.5' },
+        { code: 'GUE_SG', name: 'Specific Gravity', unit: '-', range: '1.010 - 1.025' },
+        { code: 'GUE_ALB', name: 'Albumin (Protein)', unit: '-', range: 'Nil' },
+        { code: 'GUE_GLU', name: 'Glucose (Sugar)', unit: '-', range: 'Nil' },
+        { code: 'GUE_PUS', name: 'Pus Cells (WBCs)', unit: '/HPF', range: '0 - 4' },
+        { code: 'GUE_RBC', name: 'Red Blood Cells (RBCs)', unit: '/HPF', range: '0 - 2' },
+        { code: 'GUE_EPI', name: 'Epithelial Cells', unit: '/HPF', range: 'Few' },
+        { code: 'GUE_CRY', name: 'Crystals / Casts', unit: '-', range: 'Nil' }
+    ]
+};
+
+// إضافة فحص الإدرار (GUE) لقائمة التحاليل إذا لم يكن موجوداً
+if (!labTests.some(t => t.code === 'GUE')) {
+    labTests.splice(1, 0, { id: 11, code: 'GUE', name: 'فحص الإدرار العام (GUE)', price: 5000, unit: '-', range: 'فحص مركب' });
+}
+
+loadVisitTestsForResults = function() {
+    const id = Number(document.getElementById('res-visit-select').value);
+    currentResultVisit = visits.find(v => v.id === id);
+    const box = document.getElementById('res-inputs-container');
+    if (!currentResultVisit) return;
+
+    box.innerHTML = currentResultVisit.tests.map(t => {
+        if (compoundPanels[t.code]) {
+            const subRows = compoundPanels[t.code].map(sub => {
+                const val = currentResultVisit.results?.[sub.code] || '';
+                return `<div class="flex items-center justify-between gap-2 py-1.5 border-b border-slate-200 last:border-0 text-xs">
+                    <div>
+                        <span class="font-bold text-slate-800">${sub.name}</span>
+                        <span class="text-slate-400 text-[10px] mr-1">(${sub.range} ${sub.unit})</span>
+                    </div>
+                    <input id="res-val-${sub.code}" type="text" value="${val}" placeholder="-" class="border border-slate-300 rounded px-2 py-1 w-24 text-center font-bold bg-white">
+                </div>`;
+            }).join('');
+            return `<div class="p-3 bg-teal-50/60 rounded-xl border border-teal-200 space-y-1">
+                <p class="font-extrabold text-sm text-teal-800 pb-1 border-b border-teal-200">${t.name}</p>
+                ${subRows}
+            </div>`;
+        }
+        const val = currentResultVisit.results?.[t.code] || '';
+        return `<div class="p-3 bg-slate-50 rounded-xl border border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div>
+                <p class="font-bold text-sm text-slate-800">${t.name}</p>
+                <p class="text-xs text-slate-500">القيمة الطبيعية: ${t.range} (${t.unit})</p>
+            </div>
+            <input id="res-val-${t.code}" type="text" value="${val}" placeholder="أدخل النتيجة..." class="border border-slate-300 rounded-lg px-3 py-1.5 text-sm w-36 text-center font-bold">
+        </div>`;
+    }).join('');
+};
