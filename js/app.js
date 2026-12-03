@@ -619,3 +619,242 @@ openFeature = function(name) {
         finPrevOpenFeature(name);
     }
 };
+// 5. تطوير إدارة المختبر (التحاليل والأسعار + القيم المرجعية + المخزون)
+const savedTests = localStorage.getItem('labplus_tests');
+if (savedTests) {
+    labTests.length = 0;
+    labTests.push(...JSON.parse(savedTests));
+}
+
+function openLabManagementHub(defaultTab = 'tests') {
+    let modal = document.getElementById('lab-hub-modal');
+    if (!modal) {
+        const html = `
+        <div id="lab-hub-modal" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-3 overflow-y-auto">
+            <div class="bg-white rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden my-auto">
+                <div style="background:#16589e" class="text-white px-6 py-4 flex items-center justify-between">
+                    <h3 class="font-bold text-lg">إدارة المختبر الشاملة | Lab+</h3>
+                    <button onclick="closeModal('lab-hub-modal')" class="text-white text-xl font-bold">&times;</button>
+                </div>
+                <div class="flex border-b border-slate-200 bg-slate-50 text-xs font-bold">
+                    <button id="tab-btn-tests" onclick="switchLabTab('tests')" class="flex-1 py-3 text-center border-b-2 border-blue-600 text-blue-600">1. التحاليل والأسعار</button>
+                    <button id="tab-btn-ranges" onclick="switchLabTab('ranges')" class="flex-1 py-3 text-center text-slate-500">2. القيم المرجعية</button>
+                    <button id="tab-btn-inv" onclick="switchLabTab('inv')" class="flex-1 py-3 text-center text-slate-500">3. المخزون والكواشف</button>
+                </div>
+                <div id="lab-hub-body" class="p-5 max-h-[75vh] overflow-y-auto space-y-4"></div>
+            </div>
+        </div>`;
+        document.body.insertAdjacentHTML('beforeend', html);
+        modal = document.getElementById('lab-hub-modal');
+    }
+    modal.classList.remove('hidden');
+    switchLabTab(defaultTab);
+}
+function switchLabTab(tab) {
+    ['tests', 'ranges', 'inv'].forEach(t => {
+        const btn = document.getElementById(`tab-btn-${t}`);
+        if (btn) {
+            btn.className = t === tab
+                ? 'flex-1 py-3 text-center border-b-2 border-blue-600 text-blue-600 bg-white'
+                : 'flex-1 py-3 text-center text-slate-500';
+        }
+    });
+
+    const body = document.getElementById('lab-hub-body');
+    if (tab === 'tests') {
+        body.innerHTML = `
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                <input id="new-t-name" type="text" placeholder="اسم التحليل (مثل: Prolactin) *" class="border border-slate-300 rounded-lg px-3 py-2 text-xs">
+                <input id="new-t-code" type="text" placeholder="الرمز المختصر (مثل: PRL) *" class="border border-slate-300 rounded-lg px-3 py-2 text-xs">
+                <input id="new-t-price" type="number" placeholder="السعر (د.ع) *" class="border border-slate-300 rounded-lg px-3 py-2 text-xs">
+                <input id="new-t-unit" type="text" placeholder="الوحدة (مثل: ng/mL)" class="border border-slate-300 rounded-lg px-3 py-2 text-xs">
+                <input id="new-t-range" type="text" placeholder="المعدل الطبيعي (مثل: 4.0 - 23.0)" class="border border-slate-300 rounded-lg px-3 py-2 text-xs sm:col-span-2">
+                <button onclick="addNewLabTest()" class="bg-teal-600 text-white font-bold py-2 rounded-lg text-xs sm:col-span-2">+ إضافة التحليل للقائمة</button>
+            </div>
+            <div class="space-y-2">
+                ${labTests.map(t => `
+                <div class="p-3 bg-white border border-slate-200 rounded-xl flex items-center justify-between gap-2 text-xs">
+                    <div>
+                        <p class="font-bold text-slate-800">${t.name} <span class="text-slate-400">(${t.code})</span></p>
+                        <p class="text-slate-500">الوحدة: ${t.unit || '-'}</p>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <input type="number" value="${t.price}" onchange="updateTestPrice(${t.id}, this.value)" class="w-24 border border-slate-300 rounded-lg px-2 py-1 text-center font-bold text-teal-700">
+                        <span class="text-slate-400">د.ع</span>
+                    </div>
+                </div>`).join('')}
+            </div>`;
+    } else if (tab === 'ranges') {
+        body.innerHTML = `
+            <p class="text-xs text-slate-500">عدّل القيم الطبيعية (Reference Ranges) لأي تحليل وسيتم حفظها تلقائياً في التقارير:</p>
+            <div class="space-y-2">
+                ${labTests.map(t => `
+                <div class="p-3 bg-white border border-slate-200 rounded-xl flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span class="font-bold text-slate-800">${t.name} (${t.code})</span>
+                    <input type="text" value="${t.range}" onchange="updateTestRange(${t.id}, this.value)" class="w-44 border border-slate-300 rounded-lg px-2.5 py-1.5 text-center font-semibold text-blue-700">
+                </div>`).join('')}
+            </div>`;
+    } else if (tab === 'inv') {
+        body.innerHTML = `
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                <input id="inv-name" type="text" placeholder="اسم الكاشف أو المادة *" class="border border-slate-300 rounded-lg px-3 py-2 text-xs">
+                <input id="inv-code" type="text" placeholder="رمز التحليل للخصم التلقائي (مثل TSH)" class="border border-slate-300 rounded-lg px-3 py-2 text-xs">
+                <input id="inv-lot" type="text" placeholder="رقم التشغيلة (Lot Number)" class="border border-slate-300 rounded-lg px-3 py-2 text-xs">
+                <input id="inv-exp" type="date" class="border border-slate-300 rounded-lg px-3 py-2 text-xs">
+                <input id="inv-qty" type="number" placeholder="الكمية (عدد الاختبارات) *" class="border border-slate-300 rounded-lg px-3 py-2 text-xs">
+                <button onclick="addInventoryItem(); switchLabTab('inv');" class="bg-teal-600 text-white font-bold py-2 rounded-lg text-xs">+ إضافة للمخزون</button>
+            </div>
+            <div id="inv-list" class="space-y-2"></div>`;
+        renderInventoryList();
+    }
+}
+
+function addNewLabTest() {
+    const name = document.getElementById('new-t-name').value.trim();
+    const code = document.getElementById('new-t-code').value.trim().toUpperCase();
+    const price = Number(document.getElementById('new-t-price').value);
+    if (!name || !code || !price) { alert('يرجى إدخال اسم التحليل والرمز والسعر.'); return; }
+    labTests.unshift({
+        id: Date.now(),
+        code,
+        name,
+        price,
+        unit: document.getElementById('new-t-unit').value.trim() || '-',
+        range: document.getElementById('new-t-range').value.trim() || '-'
+    });
+    localStorage.setItem('labplus_tests', JSON.stringify(labTests));
+    switchLabTab('tests');
+}
+
+function updateTestPrice(id, val) {
+    const t = labTests.find(x => x.id === id);
+    if (t) { t.price = Number(val); localStorage.setItem('labplus_tests', JSON.stringify(labTests)); }
+}
+
+function updateTestRange(id, val) {
+    const t = labTests.find(x => x.id === id);
+    if (t) { t.range = val.trim(); localStorage.setItem('labplus_tests', JSON.stringify(labTests)); }
+}
+
+const hubPrevOpenFeature = openFeature;
+openFeature = function(name) {
+    if (name.includes('التحاليل')) openLabManagementHub('tests');
+    else if (name.includes('القيم')) openLabManagementHub('ranges');
+    else if (name.includes('المخزون') || name.includes('المختبر')) openLabManagementHub('inv');
+    else hubPrevOpenFeature(name);
+};
+function openPriceEditor() {
+    let modal = document.getElementById('price-modal');
+    if (!modal) {
+        const html = `
+        <div id="price-modal" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-3 overflow-y-auto">
+            <div class="bg-white rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden my-auto">
+                <div style="background:#16589e" class="text-white px-6 py-4 flex items-center justify-between">
+                    <h3 class="font-bold text-lg">تعديل أسعار التحاليل | Lab+</h3>
+                    <button onclick="closeModal('price-modal')" class="text-white text-xl font-bold">&times;</button>
+                </div>
+                <div id="price-editor-list" class="p-5 max-h-[75vh] overflow-y-auto space-y-2"></div>
+            </div>
+        </div>`;
+        document.body.insertAdjacentHTML('beforeend', html);
+        modal = document.getElementById('price-modal');
+    }
+    
+    document.getElementById('price-editor-list').innerHTML = labTests.map(t => `
+        <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between gap-2 text-xs">
+            <span class="font-bold text-slate-800">${t.name} (${t.code})</span>
+            <div class="flex items-center gap-1.5">
+                <input type="number" value="${t.price}" onchange="saveNewPrice(${t.id}, this.value)" class="w-24 border border-slate-300 rounded-lg px-2 py-1 text-center font-bold text-teal-700 bg-white">
+                <span class="text-slate-500">د.ع</span>
+            </div>
+        </div>`).join('');
+        
+    modal.classList.remove('hidden');
+}
+
+function saveNewPrice(id, newPrice) {
+    const test = labTests.find(t => t.id === id);
+    if (test) {
+        test.price = Number(newPrice);
+        localStorage.setItem('labplus_tests', JSON.stringify(labTests));
+    }
+}
+const pricePrevOpen = openFeature;
+openFeature = function(name) {
+    if (name === 'التحاليل والباقات') openPriceEditor();
+    else pricePrevOpen(name);
+};
+function announcePatient() {
+    const name = document.getElementById('call-patient-name').value.trim();
+    if (!name) return;
+    const text = `${name}، يُرجى الحضور لاستلام النتيجة`;
+    if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'ar-SA';
+        utter.rate = 0.9;
+        window.speechSynthesis.speak(utter);
+    }
+    alert(`🔊 نداء صوتي:\n${text}`);
+}
+// 8. نظام المناداة اليدوية للمرضى المكتملة نتائجهم بأقرب صوت بشري
+function speakNaturalArabic(patientName) {
+    if (!patientName) return;
+    const text = `${patientName} ،، يُرجى الحُضورُ لاستلامِ النَّتيجة`;
+    if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        const voices = window.speechSynthesis.getVoices();
+        // البحث عن أنقى صوت بشري طبيعي (Natural / Online / Google) باللغة العربية
+        const humanVoice = voices.find(v => v.lang.includes('ar') && (v.name.includes('Natural') || v.name.includes('Online')))
+                        || voices.find(v => v.lang.includes('ar') && v.name.includes('Google'))
+                        || voices.find(v => v.lang.includes('ar'));
+        if (humanVoice) utter.voice = humanVoice;
+        utter.lang = 'ar-SA';
+        utter.rate = 0.88;
+        utter.pitch = 1.02;
+        window.speechSynthesis.speak(utter);
+    }
+}
+
+if ('speechSynthesis' in window) {
+    window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+}
+function openManualVoiceCallScreen() {
+    injectToolsModals();
+    const completedVisits = visits.filter(v => v.status === 'Completed');
+    const modalBody = document.querySelector('#voice-modal .p-5');
+    
+    modalBody.innerHTML = `
+        <p class="text-xs font-bold text-slate-600">المرضى المكتملة نتائجهم (اضغط على زر المناداة وقتما تشاء):</p>
+        <div class="space-y-2 max-h-60 overflow-y-auto">
+            ${completedVisits.length === 0
+                ? '<p class="text-center text-xs text-slate-400 py-4 bg-slate-50 rounded-xl">لا توجد نتائج مكتملة حالياً. أكمل نتيجة مريض أولاً ليظهر هنا.</p>'
+                : completedVisits.map(v => `
+                <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between gap-2">
+                    <div>
+                        <p class="font-bold text-sm text-slate-800">${v.name}</p>
+                        <p class="text-[11px] text-slate-500">الباركود: ${v.barcode} | ${v.tests.map(t => t.code).join(', ')}</p>
+                    </div>
+                    <button onclick="speakNaturalArabic('${v.name}')" class="bg-orange-600 hover:bg-orange-700 text-white font-bold px-3.5 py-2 rounded-xl text-xs shadow flex items-center gap-1.5 shrink-0">
+                        <span>🔊</span><span>مناداة</span>
+                    </button>
+                </div>`).join('')
+            }
+        </div>
+        <div class="pt-2 border-t border-slate-100 flex gap-2">
+            <input id="manual-call-input" type="text" placeholder="أو اكتب اسماً يدوياً للمناداة..." class="flex-1 border border-slate-300 rounded-xl px-3 py-2 text-xs">
+            <button onclick="speakNaturalArabic(document.getElementById('manual-call-input').value.trim())" class="bg-teal-600 text-white font-bold px-4 py-2 rounded-xl text-xs">نطق</button>
+        </div>
+    `;
+    document.getElementById('voice-modal').classList.remove('hidden');
+}
+
+const manualVoicePrevOpen = openFeature;
+openFeature = function(name) {
+    if (name.includes('النداء')) {
+        openManualVoiceCallScreen();
+    } else {
+        manualVoicePrevOpen(name);
+    }
+};
