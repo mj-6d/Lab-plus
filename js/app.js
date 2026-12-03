@@ -1,4 +1,5 @@
-lucide.createIcons();
+    <script src="js/app.js?v=19" defer></script>
+        lucide.createIcons();
 
 const labTests = [
     { id: 1, code: 'CBC', name: 'صورة الدم الكاملة (CBC)', price: 10000, unit: '-', range: 'حسب العمر والجنس' },
@@ -1001,3 +1002,4 @@ loadVisitTestsForResults = function() {
         </div>`;
     }).join('');
 };
+    <script src="js/app.js?v=19" defer></script>
