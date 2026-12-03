@@ -153,3 +153,89 @@ window.deleteFixAppt = function(idx) {
     localStorage.setItem('labplus_appointments', JSON.stringify(appts));
     openAppointmentsDirect();
 };
+// 2. نظام وصل الاستلام المالي (Receipt) + سجل المرضى والبحث المتقدم
+window.printPatientReceipt = function(visitId) {
+    const allVisits = JSON.parse(localStorage.getItem('labplus_visits') || '[]');
+    const v = allVisits.find(x => x.id === visitId) || allVisits[0];
+    if (!v) { alert('لا توجد بيانات زيارة للطباعة.'); return; }
+    const s = JSON.parse(localStorage.getItem('labplus_settings') || '{"labName":"مختبر البتول للتحليلات المرضية","address":"العراق - ذي قار - الغراف","phone":"07800000000"}');
+
+    const win = window.open('', '_blank');
+    win.document.write(`
+        <html lang="ar" dir="rtl"><head><title>وصل استلام - ${v.name}</title></head>
+        <body style="font-family:Tahoma,sans-serif;width:76mm;margin:0 auto;padding:8px;direction:rtl;font-size:12px;">
+            <div style="text-align:center;border-bottom:1px dashed #000;padding-bottom:6px;margin-bottom:6px;">
+                <h3 style="margin:0;font-size:14px;">${s.labName}</h3>
+                <p style="margin:2px 0;font-size:10px;">${s.address} | ${s.phone}</p>
+            </div>
+            <p style="margin:3px 0;"><strong>المراجع:</strong> ${v.name}</p>
+            <p style="margin:3px 0;"><strong>الرمز:</strong> ${v.barcode} | <strong>التاريخ:</strong> ${v.date}</p>
+            <div style="border-top:1px dashed #000;border-bottom:1px dashed #000;padding:5px 0;margin:6px 0;">
+                <strong>التحاليل المطلوبة:</strong>
+                <ul style="margin:4px 0;padding-right:16px;font-size:11px;">
+                    ${(v.tests || []).map(t => `<li>${t.name}</li>`).join('')}
+                </ul>
+            </div>
+            <p style="margin:4px 0;font-size:13px;text-align:center;"><strong>المبلغ المدفوع: ${(v.finalTotal || 0).toLocaleString()} د.ع</strong></p>
+            <p style="text-align:center;font-size:10px;margin-top:8px;">يرجى إبراز هذا الوصل عند استلام النتيجة</p>
+            <script>window.print();<\/script>
+        </body></html>
+    `);
+    win.document.close();
+};
+
+window.openPatientsArchive = function() {
+    let modal = document.getElementById('archive-modal');
+    if (modal) modal.remove();
+
+    const html = `
+    <div id="archive-modal" class="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-3 overflow-y-auto">
+        <div class="bg-white rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden my-auto">
+            <div class="bg-teal-700 text-white px-6 py-4 flex items-center justify-between">
+                <h3 class="font-bold text-lg">🗂️ سجل المرضى والبحث المتقدم | Lab+</h3>
+                <button onclick="document.getElementById('archive-modal').remove()" class="text-white text-xl font-bold">&times;</button>
+            </div>
+            <div class="p-5 space-y-3 text-xs">
+                <input id="archive-search" type="text" oninput="filterPatientsArchive()" placeholder="🔍 ابحث باسم المريض، رقم الهاتف، أو رمز الباركود..." class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-slate-50">
+                <div id="archive-list" class="space-y-2 max-h-[60vh] overflow-y-auto"></div>
+            </div>
+        </div>
+    </div>`;
+    document.body.insertAdjacentHTML('beforeend', html);
+    filterPatientsArchive();
+};
+
+window.filterPatientsArchive = function() {
+    const q = (document.getElementById('archive-search')?.value || '').trim().toLowerCase();
+    const allVisits = JSON.parse(localStorage.getItem('labplus_visits') || '[]');
+    const filtered = allVisits.filter(v =>
+        (v.name || '').toLowerCase().includes(q) ||
+        (v.barcode || '').toLowerCase().includes(q) ||
+        (v.phone || '').includes(q)
+    );
+
+    const box = document.getElementById('archive-list');
+    if (!box) return;
+    box.innerHTML = filtered.length === 0
+        ? '<p class="text-center text-slate-400 py-6">لا توجد سجلات مطابقة للبحث.</p>'
+        : filtered.map(v => `
+        <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl flex flex-wrap items-center justify-between gap-2">
+            <div>
+                <p class="font-bold text-sm text-slate-800">${v.name} <span class="text-xs font-normal text-slate-500">(${v.age} سنة - ${v.gender})</span></p>
+                <p class="text-[11px] text-slate-500 mt-0.5">الرمز: <strong>${v.barcode}</strong> | التاريخ: ${v.date} | الحالة: <strong class="${v.status === 'Completed' ? 'text-emerald-600' : 'text-amber-600'}">${v.status === 'Completed' ? 'مكتمل ✓' : 'قيد الانتظار'}</strong></p>
+            </div>
+            <div class="flex items-center gap-1.5">
+                <button onclick="printPatientReceipt(${v.id})" class="bg-slate-700 text-white font-bold px-2.5 py-1.5 rounded-lg">🧾 وصل مالي</button>
+                <button onclick="document.getElementById('archive-modal').remove(); if(typeof openResultsScreen==='function'){ openResultsScreen(); document.getElementById('res-visit-select').value='${v.id}'; loadVisitTestsForResults(); }" class="bg-teal-600 text-white font-bold px-2.5 py-1.5 rounded-lg">📄 التقرير</button>
+            </div>
+        </div>`).join('');
+};
+
+// إضافة زر "سجل المرضى والأرشيف" تلقائياً في أعلى الشاشة الرئيسية
+window.addEventListener('DOMContentLoaded', () => {
+    const header = document.querySelector('header');
+    if (header && !document.getElementById('btn-top-archive')) {
+        const btn = `<button id="btn-top-archive" onclick="openPatientsArchive()" class="bg-teal-600 hover:bg-teal-700 text-white font-bold px-3 py-1.5 rounded-xl text-xs shadow flex items-center gap-1.5"><span>🗂️</span><span>سجل المرضى</span></button>`;
+        header.insertAdjacentHTML('beforeend', btn);
+    }
+});
