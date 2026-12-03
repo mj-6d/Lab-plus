@@ -1003,3 +1003,149 @@ loadVisitTestsForResults = function() {
     }).join('');
 };
     <script src="js/app.js?v=19" defer></script>
+function refreshCompoundSelect(selectedCode) {
+    const sel = document.getElementById('cb-select-group');
+    const compoundTests = labTests.filter(t => compoundPanels[t.code]);
+    sel.innerHTML = compoundTests.map(t => `<option value="${t.code}">${t.name} (${t.code})</option>`).join('');
+    if (selectedCode) sel.value = selectedCode;
+    renderCompoundSubItems();
+}
+
+function createNewCompoundGroup() {
+    const name = document.getElementById('cb-new-name').value.trim();
+    const code = document.getElementById('cb-new-code').value.trim().toUpperCase();
+    const price = Number(document.getElementById('cb-new-price').value);
+    if (!name || !code || !price) { alert('يرجى إدخال اسم الباقة والرمز والسعر.'); return; }
+    if (compoundPanels[code]) { alert('هذا الرمز مستخدم مسبقاً، اختر رمزاً آخر.'); return; }
+
+    compoundPanels[code] = [];
+    labTests.unshift({ id: Date.now(), code, name, price, unit: '-', range: 'باقة مخصصة' });
+    syncCompoundStorage();
+
+    document.getElementById('cb-new-name').value = '';
+    document.getElementById('cb-new-code').value = '';
+    document.getElementById('cb-new-price').value = '';
+    refreshCompoundSelect(code);
+}
+
+function renderCompoundSubItems() {
+    const code = document.getElementById('cb-select-group').value;
+    const testObj = labTests.find(t => t.code === code);
+    if (testObj) document.getElementById('cb-edit-price').value = testObj.price;
+
+    const items = compoundPanels[code] || [];
+    const box = document.getElementById('cb-subitems-list');
+    box.innerHTML = items.length === 0
+        ? '<p class="text-center text-slate-400 py-2">أضف التحاليل الفرعية لهذه الباقة من الحقول أعلاه.</p>'
+        : items.map((sub, idx) => `
+        <div class="p-2 bg-slate-50 border border-slate-200 rounded-lg flex justify-between items-center">
+            <div>
+                <span class="font-bold text-slate-800">${sub.name}</span>
+                <span class="text-slate-500 mr-1">(${sub.range} ${sub.unit})</span>
+            </div>
+            <button onclick="removeSubItemFromCompound('${code}', ${idx})" class="text-red-500 font-bold px-2">حذف</button>
+        </div>`).join('');
+}
+
+function updateCompoundPrice() {
+    const code = document.getElementById('cb-select-group').value;
+    const newPrice = Number(document.getElementById('cb-edit-price').value);
+    const testObj = labTests.find(t => t.code === code);
+    if (testObj && newPrice >= 0) {
+        testObj.price = newPrice;
+        syncCompoundStorage();
+    }
+}
+
+function addSubItemToCompound() {
+    const code = document.getElementById('cb-select-group').value;
+    const name = document.getElementById('cb-sub-name').value.trim();
+    if (!code || !name) { alert('يرجى كتابة اسم التحليل الفرعي.'); return; }
+    compoundPanels[code].push({
+        code: code + '_' + Date.now().toString().slice(-4),
+        name,
+        unit: document.getElementById('cb-sub-unit').value.trim() || '-',
+        range: document.getElementById('cb-sub-range').value.trim() || '-'
+    });
+    syncCompoundStorage();
+    document.getElementById('cb-sub-name').value = '';
+    document.getElementById('cb-sub-unit').value = '';
+    document.getElementById('cb-sub-range').value = '';
+    renderCompoundSubItems();
+}
+
+function removeSubItemFromCompound(code, idx) {
+    compoundPanels[code].splice(idx, 1);
+    syncCompoundStorage();
+    renderCompoundSubItems();
+}
+
+// إضافة زر بناء التحاليل المركبة داخل نافذة الإعدادات تلقائياً
+const prevOpenSettings = openSettingsScreen;
+openSettingsScreen = function() {
+    prevOpenSettings();
+    const body = document.querySelector('#settings-modal .p-5');
+    if (body && !document.getElementById('btn-open-cb')) {
+        const btn = `<button id="btn-open-cb" onclick="closeModal('settings-modal');openCompoundBuilder();" class="w-full bg-indigo-600 text-white font-bold py-2.5 rounded-xl shadow mt-2">🧪 بناء وتعديل التحاليل المركبة والباقات</button>`;
+        body.insertAdjacentHTML('beforeend', btn);
+    }
+};
+// 13. أداة بناء وتعديل التحاليل المركبة والباقات داخل الإعدادات
+const savedCompounds = localStorage.getItem('labplus_compounds');
+if (savedCompounds) {
+    Object.assign(compoundPanels, JSON.parse(savedCompounds));
+}
+
+function syncCompoundStorage() {
+    localStorage.setItem('labplus_tests', JSON.stringify(labTests));
+    localStorage.setItem('labplus_compounds', JSON.stringify(compoundPanels));
+}
+
+function openCompoundBuilder() {
+    let modal = document.getElementById('compound-builder-modal');
+    if (!modal) {
+        const html = `
+        <div id="compound-builder-modal" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-3 overflow-y-auto">
+            <div class="bg-white rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden my-auto">
+                <div class="bg-teal-700 text-white px-6 py-4 flex items-center justify-between">
+                    <h3 class="font-bold text-lg">بناء وتعديل التحاليل المركبة والباقات | Lab+</h3>
+                    <button onclick="closeModal('compound-builder-modal')" class="text-white text-xl font-bold">&times;</button>
+                </div>
+                <div class="p-5 space-y-4 max-h-[80vh] overflow-y-auto text-xs">
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2">
+                        <p class="font-bold text-teal-800">1. إنشاء باقة جديدة (مجموعة تحاليل بسعر مخفض) أو تحليل مركب:</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                            <input id="cb-new-name" type="text" placeholder="اسم الباقة (مثل: باقة الفحص الشامل)" class="border border-slate-300 rounded-lg px-2.5 py-2">
+                            <input id="cb-new-code" type="text" placeholder="الرمز بالإنجليزي (مثل: PKG1)" class="border border-slate-300 rounded-lg px-2.5 py-2">
+                            <div class="flex gap-1">
+                                <input id="cb-new-price" type="number" placeholder="السعر المخفض" class="w-28 border border-slate-300 rounded-lg px-2 py-2">
+                                <button onclick="createNewCompoundGroup()" class="flex-1 bg-teal-600 text-white font-bold rounded-lg">+ إنشاء</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-3 rounded-xl border border-slate-200 space-y-3">
+                        <p class="font-bold text-slate-800">2. تعديل سعر أو عناصر باقة / تحليل مركب:</p>
+                        <div class="flex flex-wrap gap-2 items-center">
+                            <select id="cb-select-group" onchange="renderCompoundSubItems()" class="flex-1 border border-slate-300 rounded-lg px-3 py-2 bg-white font-bold"></select>
+                            <input id="cb-edit-price" type="number" onchange="updateCompoundPrice()" placeholder="السعر" class="w-28 border border-slate-300 rounded-lg px-2.5 py-2 font-bold text-teal-700 text-center">
+                            <span class="text-slate-500">د.ع</span>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 bg-slate-50 p-2.5 rounded-lg">
+                            <input id="cb-sub-name" type="text" placeholder="اسم التحليل الفرعي *" class="border border-slate-300 rounded px-2 py-1.5 sm:col-span-2">
+                            <input id="cb-sub-unit" type="text" placeholder="الوحدة (mg/dL)" class="border border-slate-300 rounded px-2 py-1.5">
+                            <input id="cb-sub-range" type="text" placeholder="المعدل الطبيعي" class="border border-slate-300 rounded px-2 py-1.5">
+                            <button onclick="addSubItemToCompound()" class="bg-blue-600 text-white font-bold py-1.5 rounded sm:col-span-4">+ إضافة هذا العنصر للباقة</button>
+                        </div>
+
+                        <div id="cb-subitems-list" class="space-y-1.5 max-h-48 overflow-y-auto"></div>
+                    </div>
+                </div>
+            </div>
+        </div>`;
+        document.body.insertAdjacentHTML('beforeend', html);
+    }
+    refreshCompoundSelect();
+    document.getElementById('compound-builder-modal').classList.remove('hidden');
+}
