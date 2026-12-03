@@ -1524,3 +1524,41 @@ pullFromCloud(false);
 window.onerror = function(msg, url, line) {
     alert('خطأ في السطر رقم ' + line + ':\n' + msg);
 };
+// الموجه الشامل النهائي لربط جميع الأزرار بشاشاتها الحقيقية
+openFeature = function(name) {
+    if (name.includes('تسجيل') || name.includes('باركود')) {
+        openRegistrationModal();
+    } else if (name.includes('النتائج') || name.includes('واتس')) {
+        openResultsScreen();
+    } else if (name.includes('التحاليل')) {
+        openLabManagementHub('tests');
+    } else if (name.includes('القيم')) {
+        openLabManagementHub('ranges');
+    } else if (name.includes('المخزون') || name.includes('المختبر')) {
+        openLabManagementHub('inv');
+    } else if (name.includes('المصاريف') || name.includes('المالية')) {
+        openFinanceScreen();
+    } else if (name.includes('الأطباء')) {
+        openDoctorsScreen();
+    } else if (name.includes('مؤقت')) {
+        injectToolsModals();
+        renderTimers();
+        document.getElementById('timer-modal').classList.remove('hidden');
+    } else if (name.includes('النداء')) {
+        forceOpenVoiceCall();
+    } else if (name.includes('الإعدادات')) {
+        openSettingsScreen();
+    } else if (name.includes('المواعيد')) {
+        injectFinalModals();
+        renderAppointments();
+        document.getElementById('appt-modal').classList.remove('hidden');
+    } else if (name.includes('الذكاء')) {
+        injectFinalModals();
+        if (visits.length === 0) { alert('يرجى تسجيل مريض وإدخال نتائجه أولاً.'); return; }
+        document.getElementById('ai-visit-select').innerHTML = visits.map(v => `<option value="${v.id}">${v.name} (${v.barcode})</option>`).join('');
+        analyzeVisitWithAI();
+        document.getElementById('ai-modal').classList.remove('hidden');
+    } else if (name.includes('الإحصائيات')) {
+        openStatsScreen();
+    }
+};
