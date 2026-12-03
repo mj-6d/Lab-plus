@@ -232,3 +232,141 @@ document.addEventListener('DOMContentLoaded', () => {
 if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./sw.js');
 }
+// 1. رسم الأيقونات المحلية السريعة داخل الدوائر بدون إنترنت
+function renderLocalIcons() {
+    const iconSymbols = {
+        'layout-grid': '⊞', 'user-plus': '👤+', 'flask-conical': '🧪',
+        'microscope': '🔬', 'wallet': '💳', 'bar-chart-3': '📊',
+        'sparkles': '✨', 'settings': '⚙️', 'menu': '☰', 'x': '✕',
+        'search': '🔍', 'calendar': '📅', 'bell': '🔔',
+        'plus-circle': '➕', 'test-tube-2': '🧪', 'barcode': '║▌',
+        'calendar-clock': '🕒', 'brain-circuit': '🧠', 'message-circle': '💬',
+        'timer': '⏱️', 'volume-2': '🔊', 'pipette': '💉',
+        'stethoscope': '🩺', 'calculator': '🧮', 'banknote': '💵',
+        'users': '👥', 'clock': '⏳', 'activity': '📈', 'chevron-down': '▾'
+    };
+    document.querySelectorAll('[data-lucide]').forEach(el => {
+        const name = el.getAttribute('data-lucide');
+        if (iconSymbols[name]) {
+            el.outerHTML = `<span style="font-style:normal;font-size:1.15rem;line-height:1;">${iconSymbols[name]}</span>`;
+        }
+    });
+}
+renderLocalIcons();
+
+// 2. إنشاء نافذة إدخال النتائج والتقرير الطبي
+function injectResultsModal() {
+    if (document.getElementById('results-modal')) return;
+    const html = `
+    <div id="results-modal" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-3 overflow-y-auto">
+        <div class="bg-white rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden my-auto">
+            <div style="background:#eb7c1e" class="text-white px-6 py-4 flex items-center justify-between">
+                <h3 class="font-bold text-lg">إدخال النتائج وإصدار التقرير | Lab+</h3>
+                <button onclick="closeModal('results-modal')" class="text-white text-xl font-bold">&times;</button>
+            </div>
+            <div class="p-5 space-y-4 max-h-[80vh] overflow-y-auto">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">اختر زيارة المريض:</label>
+                    <select id="res-visit-select" onchange="loadVisitTestsForResults()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white"></select>
+                </div>
+                <div id="res-inputs-container" class="space-y-3"></div>
+                <div class="flex gap-2 pt-2">
+                    <button onclick="saveAndPrintReport()" class="flex-1 bg-teal-600 text-white font-bold py-3 rounded-xl shadow-md">حفظ وعرض التقرير للطباعة</button>
+                    <button onclick="sendReportWhatsApp()" class="bg-[#229a53] text-white font-bold px-4 py-3 rounded-xl">واتساب</button>
+                </div>
+            </div>
+        </div>
+    </div>`;
+    document.body.insertAdjacentHTML('beforeend', html);
+}
+let currentResultVisit = null;
+
+function openResultsScreen() {
+    injectResultsModal();
+    const sel = document.getElementById('res-visit-select');
+    if (visits.length === 0) {
+        alert('لا توجد زيارات مسجلة حالياً. يرجى تسجيل مريض أولاً.');
+        return;
+    }
+    sel.innerHTML = visits.map(v => `<option value="${v.id}">${v.barcode} - ${v.name} (${v.status === 'Completed' ? 'مكتمل ✓' : 'قيد الانتظار'})</option>`).join('');
+    loadVisitTestsForResults();
+    document.getElementById('results-modal').classList.remove('hidden');
+}
+
+function loadVisitTestsForResults() {
+    const id = Number(document.getElementById('res-visit-select').value);
+    currentResultVisit = visits.find(v => v.id === id);
+    const box = document.getElementById('res-inputs-container');
+    if (!currentResultVisit) return;
+    box.innerHTML = currentResultVisit.tests.map(t => {
+        const val = currentResultVisit.results?.[t.code] || '';
+        return `<div class="p-3 bg-slate-50 rounded-xl border border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div>
+                <p class="font-bold text-sm text-slate-800">${t.name}</p>
+                <p class="text-xs text-slate-500">القيمة الطبيعية: ${t.range} (${t.unit})</p>
+            </div>
+            <input id="res-val-${t.code}" type="text" value="${val}" placeholder="أدخل النتيجة..." class="border border-slate-300 rounded-lg px-3 py-1.5 text-sm w-36 text-center font-bold">
+        </div>`;
+    }).join('');
+}
+
+function saveAndPrintReport() {
+    if (!currentResultVisit) return;
+    currentResultVisit.results = currentResultVisit.results || {};
+    currentResultVisit.tests.forEach(t => {
+        const input = document.getElementById(`res-val-${t.code}`);
+        if (input) currentResultVisit.results[t.code] = input.value.trim();
+    });
+    currentResultVisit.status = 'Completed';
+    localStorage.setItem('labplus_visits', JSON.stringify(visits));
+    updateDashboardStats();
+    closeModal('results-modal');
+
+    const rows = currentResultVisit.tests.map(t => `
+        <tr style="border-bottom:1px solid #e2e8f0;">
+            <td style="padding:8px;font-weight:bold;">${t.name}</td>
+            <td style="padding:8px;text-align:center;font-weight:800;color:#0f766e;">${currentResultVisit.results[t.code] || '-'}</td>
+            <td style="padding:8px;text-align:center;">${t.unit}</td>
+            <td style="padding:8px;text-align:center;">${t.range}</td>
+        </tr>`).join('');
+
+    const reportWin = window.open('', '_blank');
+    reportWin.document.write(`
+        <html lang="ar" dir="rtl"><head><title>تقرير تحليل - ${currentResultVisit.name}</title></head>
+        <body style="font-family:Tahoma,sans-serif;padding:20px;direction:rtl;">
+            <div style="border-bottom:3px solid #0f766e;padding-bottom:10px;margin-bottom:15px;display:flex;justify-content:space-between;">
+                <div><h2 style="margin:0;color:#0f766e;">مختبر البتول للتحليلات المرضية والهرمونات | Lab+</h2><p style="margin:4px 0;font-size:12px;">تقرير نتائج الفحوصات المختبرية</p></div>
+                <div style="text-align:left;font-size:12px;"><strong>الرمز:</strong> ${currentResultVisit.barcode}<br><strong>التاريخ:</strong> ${currentResultVisit.date}</div>
+            </div>
+            <div style="background:#f8fafc;padding:10px;border-radius:8px;margin-bottom:15px;font-size:13px;">
+                <strong>اسم المريض:</strong> ${currentResultVisit.name} &nbsp;|&nbsp; <strong>العمر:</strong> ${currentResultVisit.age} &nbsp;|&nbsp; <strong>الجنس:</strong> ${currentResultVisit.gender}
+            </div>
+            <table style="width:100%;border-collapse:collapse;font-size:13px;text-align:right;">
+                <thead><tr style="background:#0f766e;color:#fff;"><th style="padding:8px;">الفحص (Test)</th><th style="padding:8px;text-align:center;">النتيجة (Result)</th><th style="padding:8px;text-align:center;">الوحدة</th><th style="padding:8px;text-align:center;">المعدل الطبيعي</th></tr></thead>
+                <tbody>${rows}</tbody>
+            </table>
+            <script>window.print();</script>
+        </body></html>`);
+    reportWin.document.close();
+}
+
+function sendReportWhatsApp() {
+    if (!currentResultVisit) return;
+    let msg = `*مختبر البتول للتحليلات المرضية والهرمونات (Lab+)*%0Aالمريض: ${currentResultVisit.name}%0Aالنتائج:%0A`;
+    currentResultVisit.tests.forEach(t => {
+        const val = document.getElementById(`res-val-${t.code}`)?.value || '-';
+        msg += `- ${t.name}: *${val}* (${t.unit})%0A`;
+    });
+    const phone = (currentResultVisit.phone || '').replace(/^0/, '964');
+    window.open(`https://wa.me{phone}?text=${msg}`, '_blank');
+}
+
+// ربط أزرار إدخال النتائج والواتساب بالدوال الجديدة
+const originalOpenFeature = openFeature;
+openFeature = function(name) {
+    if (name === 'إدخال النتائج' || name === 'النتائج' || name === 'واتس اب') {
+        openResultsScreen();
+    } else {
+        originalOpenFeature(name);
+    }
+};
