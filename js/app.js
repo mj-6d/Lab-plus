@@ -1,5 +1,21 @@
 lucide.createIcons();
 
+const labTests = [
+    { id: 1, code: 'CBC', name: 'صورة الدم الكاملة (CBC)', price: 10000, unit: '-', range: 'حسب العمر والجنس' },
+    { id: 2, code: 'FBS', name: 'سكر الدم الصائم (Glucose)', price: 5000, unit: 'mg/dL', range: '70 - 110' },
+    { id: 3, code: 'HBA1C', name: 'السكر التراكمي (HbA1c)', price: 15000, unit: '%', range: '4.0 - 5.6' },
+    { id: 4, code: 'TSH', name: 'هرمون الغدة الدرقية (TSH)', price: 15000, unit: 'uIU/mL', range: '0.4 - 4.2' },
+    { id: 5, code: 'FT4', name: 'هرمون الثايروكسين الحر (FT4)', price: 15000, unit: 'ng/dL', range: '0.8 - 1.8' },
+    { id: 6, code: 'VITD', name: 'فيتامين د (Vitamin D3)', price: 25000, unit: 'ng/mL', range: '30 - 100' },
+    { id: 7, code: 'FERR', name: 'مخزون الحديد (Ferritin)', price: 15000, unit: 'ng/mL', range: '20 - 250' },
+    { id: 8, code: 'UREA', name: 'يوريا الدم (Blood Urea)', price: 5000, unit: 'mg/dL', range: '15 - 45' },
+    { id: 9, code: 'CREAT', name: 'الكرياتينين (Creatinine)', price: 5000, unit: 'mg/dL', range: '0.6 - 1.2' },
+    { id: 10, code: 'CHOL', name: 'الكوليسترول الكلي (Cholesterol)', price: 5000, unit: 'mg/dL', range: '< 200' }
+];
+
+let visits = JSON.parse(localStorage.getItem('labplus_visits') || '[]');
+let selectedTests = [];
+
 function toggleSidebar() {
     document.getElementById('sidebar').classList.toggle('translate-x-full');
     document.getElementById('mobile-overlay').classList.toggle('hidden');
@@ -10,13 +26,206 @@ function toggleLabMenu() {
     document.getElementById('lab-menu-arrow').classList.toggle('rotate-180');
 }
 
-function openFeature(name) {
-    alert('جاري فتح قسم: ' + name);
-}
-
 function updateClock() {
     const now = new Date();
-    document.getElementById('live-time').textContent = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+    const el = document.getElementById('live-time');
+    if (el) el.textContent = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
 }
 setInterval(updateClock, 1000);
 updateClock();
+function updateDashboardStats() {
+    const today = new Date().toISOString().split('T')[0];
+    const todayVisits = visits.filter(v => v.date === today);
+    const revenue = todayVisits.reduce((sum, v) => sum + v.finalTotal, 0);
+    const pending = todayVisits.filter(v => v.status === 'Pending').length;
+    const totalTests = todayVisits.reduce((sum, v) => sum + v.tests.length, 0);
+
+    const cards = document.querySelectorAll('main .grid:last-child p.text-xl, main .grid:last-child p.lg\\:text-2xl');
+    if (cards.length >= 4) {
+        cards[0].innerHTML = `${revenue.toLocaleString()} <span class="text-xs font-normal">د.ع</span>`;
+        cards[1].textContent = todayVisits.length;
+        cards[2].textContent = pending;
+        cards[3].textContent = totalTests;
+    }
+}
+
+function injectModals() {
+    if (document.getElementById('reg-modal')) return;
+    const modalHTML = `
+    <div id="reg-modal" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-3 overflow-y-auto">
+        <div class="bg-white rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden my-auto">
+            <div class="bg-teal-700 text-white px-6 py-4 flex items-center justify-between">
+                <h3 class="font-bold text-lg">تسجيل مريض جديد | Lab+</h3>
+                <button onclick="closeModal('reg-modal')" class="text-white/80 hover:text-white text-xl font-bold">&times;</button>
+            </div>
+            <div class="p-5 space-y-4 max-h-[80vh] overflow-y-auto">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">اسم المريض الكامل *</label>
+                        <input id="p-name" type="text" placeholder="الاسم الثلاثي" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">رقم الهاتف (واتساب)</label>
+                        <input id="p-phone" type="tel" placeholder="07XXXXXXXXX" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 outline-none">
+                    </div>
+                    <div class="flex gap-2">
+                        <div class="flex-1">
+                            <label class="block text-xs font-bold text-slate-600 mb-1">العمر *</label>
+                            <input id="p-age" type="number" placeholder="30" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm outline-none">
+                        </div>
+                        <div class="w-24">
+                            <label class="block text-xs font-bold text-slate-600 mb-1">الوحدة</label>
+                            <select id="p-age-unit" class="w-full border border-slate-300 rounded-xl px-2 py-2 text-sm bg-white">
+                                <option value="سنة">سنة</option>
+                                <option value="شهر">شهر</option>
+                                <option value="يوم">يوم</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">الجنس *</label>
+                        <select id="p-gender" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white">
+                            <option value="ذكر">ذكر (Male)</option>
+                            <option value="أنثى">أنثى (Female)</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">اختر التحاليل المطلوبة:</label>
+                    <input id="test-search" onkeyup="renderTestsList()" type="text" placeholder="ابحث باسم التحليل أو الرمز (مثل CBC, TSH)..." class="w-full bg-slate-100 rounded-xl px-3 py-2 text-sm mb-2 outline-none">
+                    <div id="tests-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-44 overflow-y-auto p-1 border border-slate-100 rounded-xl"></div>
+                </div>
+
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <span class="text-xs text-slate-500">المجموع:</span>
+                        <span id="total-price" class="font-extrabold text-lg text-teal-700 mr-1">0 د.ع</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <label class="text-xs font-bold text-slate-600">الخصم:</label>
+                        <input id="p-discount" onchange="calculateTotal()" type="number" value="0" class="w-24 border border-slate-300 rounded-lg px-2 py-1 text-sm text-center">
+                    </div>
+                </div>
+
+                <button onclick="savePatientVisit()" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-bold py-3 rounded-xl shadow-md transition">
+                    حفظ الزيارة وتوليد الباركود
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="barcode-modal" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl w-full max-w-sm p-6 text-center shadow-2xl space-y-4">
+            <div class="w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto font-bold text-xl">✓</div>
+            <h3 class="font-extrabold text-lg text-slate-800">تم تسجيل المريض بنجاح</h3>
+            <div id="printable-label" class="border-2 border-dashed border-slate-300 rounded-xl p-4 bg-slate-50">
+                <p class="font-extrabold text-sm text-teal-800">مختبر Lab+ للتحليلات المرضية</p>
+                <p id="lbl-name" class="font-bold text-base text-slate-800 mt-1"></p>
+                <p id="lbl-info" class="text-xs text-slate-500 mb-2"></p>
+                <svg id="barcode-svg" class="mx-auto max-w-full"></svg>
+                <p id="lbl-tests" class="text-[11px] font-bold text-slate-600 mt-2"></p>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="window.print()" class="flex-1 bg-blue-600 text-white font-bold py-2.5 rounded-xl text-sm">طباعة الملصق</button>
+                <button onclick="closeModal('barcode-modal')" class="flex-1 bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-sm">إغلاق</button>
+            </div>
+        </div>
+    </div>`;
+    document.body.insertAdjacentHTML('beforeend', modalHTML);
+}
+function renderTestsList() {
+    const q = (document.getElementById('test-search')?.value || '').toLowerCase();
+    const container = document.getElementById('tests-list');
+    container.innerHTML = labTests
+        .filter(t => t.name.toLowerCase().includes(q) || t.code.toLowerCase().includes(q))
+        .map(t => {
+            const checked = selectedTests.some(s => s.id === t.id);
+            return `<label class="flex items-center justify-between p-2.5 rounded-lg border ${checked ? 'border-teal-500 bg-teal-50' : 'border-slate-200'} cursor-pointer text-xs">
+                <div class="flex items-center gap-2">
+                    <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleTest(${t.id})" class="accent-teal-600">
+                    <span class="font-bold text-slate-700">${t.name}</span>
+                </div>
+                <span class="font-extrabold text-teal-700">${t.price.toLocaleString()}</span>
+            </label>`;
+        }).join('');
+}
+
+function toggleTest(id) {
+    const test = labTests.find(t => t.id === id);
+    const idx = selectedTests.findIndex(s => s.id === id);
+    if (idx > -1) selectedTests.splice(idx, 1);
+    else selectedTests.push(test);
+    renderTestsList();
+    calculateTotal();
+}
+
+function calculateTotal() {
+    const sum = selectedTests.reduce((a, b) => a + b.price, 0);
+    const discount = Number(document.getElementById('p-discount')?.value || 0);
+    const final = Math.max(0, sum - discount);
+    document.getElementById('total-price').textContent = final.toLocaleString() + ' د.ع';
+    return final;
+}
+
+function savePatientVisit() {
+    const name = document.getElementById('p-name').value.trim();
+    const age = document.getElementById('p-age').value;
+    if (!name || !age || selectedTests.length === 0) {
+        alert('يرجى إدخال اسم المريض والعمر واختيار تحليل واحد على الأقل.');
+        return;
+    }
+    const barcode = 'LP' + Math.floor(100000 + Math.random() * 900000);
+    const visit = {
+        id: Date.now(),
+        barcode,
+        name,
+        phone: document.getElementById('p-phone').value,
+        age: age + ' ' + document.getElementById('p-age-unit').value,
+        gender: document.getElementById('p-gender').value,
+        tests: [...selectedTests],
+        finalTotal: calculateTotal(),
+        status: 'Pending',
+        date: new Date().toISOString().split('T')[0],
+        results: {}
+    };
+    visits.unshift(visit);
+    localStorage.setItem('labplus_visits', JSON.stringify(visits));
+    closeModal('reg-modal');
+    showBarcodeLabel(visit);
+    updateDashboardStats();
+}
+
+function showBarcodeLabel(visit) {
+    document.getElementById('lbl-name').textContent = visit.name;
+    document.getElementById('lbl-info').textContent = `${visit.gender} | ${visit.age} | ${visit.date}`;
+    document.getElementById('lbl-tests').textContent = visit.tests.map(t => t.code).join(' - ');
+    if (window.JsBarcode) {
+        JsBarcode("#barcode-svg", visit.barcode, { width: 2, height: 45, fontSize: 14 });
+    }
+    document.getElementById('barcode-modal').classList.remove('hidden');
+}
+
+function closeModal(id) {
+    document.getElementById(id).classList.add('hidden');
+}
+
+function openFeature(name) {
+    injectModals();
+    if (name === 'تسجيل مباشر' || name === 'تسجيل مريض' || name === 'توليد باركود') {
+        selectedTests = [];
+        document.getElementById('p-name').value = '';
+        document.getElementById('p-phone').value = '';
+        document.getElementById('p-age').value = '';
+        document.getElementById('p-discount').value = '0';
+        renderTestsList();
+        calculateTotal();
+        document.getElementById('reg-modal').classList.remove('hidden');
+    } else {
+        alert('قسم (' + name + ') جاهز للربط في الخطوة القادمة!');
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    injectModals();
+    updateDashboardStats();
+});
