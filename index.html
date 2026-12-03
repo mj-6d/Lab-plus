@@ -106,6 +106,72 @@
             </div>
         </header>
                 <div class="bg-white rounded-2xl p-4 border-r-4 border-blue-600 shadow-sm flex items-center justify-between">
+                <div class="flex-1 p-4 lg:p-6 overflow-y-auto flex flex-col gap-6">
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-5">
+                <button onclick="openFeature('تسجيل مباشر')" class="card-hover bg-[#e6463d] text-white rounded-2xl p-4 lg:p-5 flex items-center justify-between text-right">
+                    <div><h3 class="font-bold text-sm lg:text-lg">تسجيل مباشر</h3><p class="text-[10px] lg:text-xs text-red-100">Direct Registration</p></div>
+                    <div class="w-10 h-10 lg:w-12 lg:h-12 rounded-full bg-white/20 flex items-center justify-center shrink-0"><i data-lucide="plus-circle" class="w-6 h-6"></i></div>
+                </button>
+                <button onclick="openFeature('إدخال النتائج')" class="card-hover bg-[#eb7c1e] text-white rounded-2xl p-4 lg:p-5 flex items-center justify-between text-right">
+                    <div><h3 class="font-bold text-sm lg:text-lg">إدخال النتائج</h3><p class="text-[10px] lg:text-xs text-orange-100">Enter Results</p></div>
+                    <div class="w-10 h-10 lg:w-12 lg:h-12 rounded-full bg-white/20 flex items-center justify-center shrink-0"><i data-lucide="test-tube-2" class="w-6 h-6"></i></div>
+                </button>
+                <button onclick="openFeature('توليد باركود')" class="card-hover bg-[#6e42c1] text-white rounded-2xl p-4 lg:p-5 flex items-center justify-between text-right">
+                    <div><h3 class="font-bold text-sm lg:text-lg">توليد باركود</h3><p class="text-[10px] lg:text-xs text-purple-100">Generate Barcode</p></div>
+                    <div class="w-10 h-10 lg:w-12 lg:h-12 rounded-full bg-white/20 flex items-center justify-center shrink-0"><i data-lucide="barcode" class="w-6 h-6"></i></div>
+                </button>
+                <button onclick="openFeature('المواعيد')" class="card-hover bg-[#16877c] text-white rounded-2xl p-4 lg:p-5 flex items-center justify-between text-right">
+                    <div><h3 class="font-bold text-sm lg:text-lg">المواعيد</h3><p class="text-[10px] lg:text-xs text-teal-100">Appointments</p></div>
+                    <div class="w-10 h-10 lg:w-12 lg:h-12 rounded-full bg-white/20 flex items-center justify-center shrink-0"><i data-lucide="calendar-clock" class="w-6 h-6"></i></div>
+                </button>
+                <button onclick="openFeature('الذكاء الاصطناعي')" class="card-hover bg-[#2489c5] text-white rounded-2xl p-4 lg:p-5 flex items-center justify-between text-right">
+                    <div><h3 class="font-bold text-sm lg:text-lg">الذكاء الاصطناعي</h3><p class="text-[10px] lg:text-xs text-sky-100">AI Analysis</p></div>
+                    <div class="w-10 h-10 lg:w-12 lg:h-12 rounded-full bg-white/20 flex items-center justify-center shrink-0"><i data-lucide="brain-circuit" class="w-6 h-6"></i></div>
+                </button>
+                <button onclick="openFeature('واتس اب')" class="card-hover bg-[#229a53] text-white rounded-2xl p-4 lg:p-5 flex items-center justify-between text-right">
+                    <div><h3 class="font-bold text-sm lg:text-lg">واتس اب</h3><p class="text-[10px] lg:text-xs text-emerald-100">Send Results</p></div>
+                    <div class="w-10 h-10 lg:w-12 lg:h-12 rounded-full bg-white/20 flex items-center justify-center shrink-0"><i data-lucide="message-circle" class="w-6 h-6"></i></div>
+                </button>
+                <button onclick="openFeature('مؤقت التحاليل')" class="card-hover bg-[#e8a80c] text-white rounded-2xl p-4 lg:p-5 flex items-center justify-between text-right">
+                    <div><h3 class="font-bold text-sm lg:text-lg">مؤقت التحاليل</h3><p class="text-[10px] lg:text-xs text-amber-100">Test Timer</p></div>
+                    <div class="w-10 h-10 lg:w-12 lg:h-12 rounded-full bg-white/20 flex items-center justify-center shrink-0"><i data-lucide="timer" class="w-6 h-6"></i></div>
+                </button>
+                <button onclick="openFeature('النداء الصوتي')" class="card-hover bg-[#f7be7c] text-slate-900 rounded-2xl p-4 lg:p-5 flex items-center justify-between text-right">
+                    <div><h3 class="font-bold text-sm lg:text-lg">النداء الصوتي</h3><p class="text-[10px] lg:text-xs text-slate-700">Patient Call</p></div>
+                    <div class="w-10 h-10 lg:w-12 lg:h-12 rounded-full bg-black/10 flex items-center justify-center shrink-0"><i data-lucide="volume-2" class="w-6 h-6 text-orange-800"></i></div>
+                </button>
+                <button onclick="openFeature('إدارة المختبر والمخزون')" class="card-hover bg-[#16589e] text-white rounded-2xl p-4 lg:p-5 flex items-center justify-between text-right">
+                    <div><h3 class="font-bold text-sm lg:text-lg">إدارة المختبر</h3><p class="text-[10px] lg:text-xs text-blue-100">Tests & Inventory</p></div>
+                    <div class="w-10 h-10 lg:w-12 lg:h-12 rounded-full bg-white/20 flex items-center justify-center shrink-0"><i data-lucide="pipette" class="w-6 h-6"></i></div>
+                </button>
+                <button onclick="openFeature('حسابات الأطباء')" class="card-hover bg-[#86c1e8] text-slate-900 rounded-2xl p-4 lg:p-5 flex items-center justify-between text-right">
+                    <div><h3 class="font-bold text-sm lg:text-lg">حسابات الأطباء</h3><p class="text-[10px] lg:text-xs text-slate-700">Doctors Accounts</p></div>
+                    <div class="w-10 h-10 lg:w-12 lg:h-12 rounded-full bg-white/40 flex items-center justify-center shrink-0"><i data-lucide="stethoscope" class="w-6 h-6 text-sky-900"></i></div>
+                </button>
+                <button onclick="openFeature('المصاريف والحسابات')" class="card-hover bg-[#6b42c6] text-white rounded-2xl p-4 lg:p-5 flex items-center justify-between text-right">
+                    <div><h3 class="font-bold text-sm lg:text-lg">المصاريف والحسابات</h3><p class="text-[10px] lg:text-xs text-indigo-100">Expenses & Accounts</p></div>
+                    <div class="w-10 h-10 lg:w-12 lg:h-12 rounded-full bg-white/20 flex items-center justify-center shrink-0"><i data-lucide="calculator" class="w-6 h-6"></i></div>
+                </button>
+                <button onclick="openFeature('الإعدادات')" class="card-hover bg-[#c5ccd4] text-slate-800 rounded-2xl p-4 lg:p-5 flex items-center justify-between text-right">
+                    <div><h3 class="font-bold text-sm lg:text-lg">الإعدادات</h3><p class="text-[10px] lg:text-xs text-slate-600">System Settings</p></div>
+                    <div class="w-10 h-10 lg:w-12 lg:h-12 rounded-full bg-black/10 flex items-center justify-center shrink-0"><i data-lucide="settings" class="w-6 h-6 text-slate-700"></i></div>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-5">
+                <div class="bg-white rounded-2xl p-4 border-r-4 border-emerald-500 shadow-sm flex items-center justify-between">
+                    <div><p class="text-xs text-slate-400 font-bold">الإيرادات اليومية</p><p class="text-xl lg:text-2xl font-extrabold text-slate-800 mt-1">0 <span class="text-xs font-normal">د.ع</span></p></div>
+                    <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i data-lucide="banknote" class="w-5 h-5"></i></div>
+                </div>
+                <div class="bg-white rounded-2xl p-4 border-r-4 border-teal-500 shadow-sm flex items-center justify-between">
+                    <div><p class="text-xs text-slate-400 font-bold">المرضى الجدد</p><p class="text-xl lg:text-2xl font-extrabold text-slate-800 mt-1">0</p></div>
+                    <div class="w-10 h-10 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center"><i data-lucide="users" class="w-5 h-5"></i></div>
+                </div>
+                <div class="bg-white rounded-2xl p-4 border-r-4 border-amber-500 shadow-sm flex items-center justify-between">
+                    <div><p class="text-xs text-slate-400 font-bold">قيد الانتظار</p><p class="text-xl lg:text-2xl font-extrabold text-slate-800 mt-1">0</p></div>
+                    <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center"><i data-lucide="clock" class="w-5 h-5"></i></div>
+                </div>
+                <div class="bg-white rounded-2xl p-4 border-r-4 border-blue-600 shadow-sm flex items-center justify-between">
                     <div><p class="text-xs text-slate-400 font-bold">إجمالي التحاليل اليوم</p><p class="text-xl lg:text-2xl font-extrabold text-slate-800 mt-1">0</p></div>
                     <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center"><i data-lucide="activity" class="w-5 h-5"></i></div>
                 </div>
@@ -113,6 +179,6 @@
         </div>
     </main>
 
-    <script src="js/app.js?v=4"></script>
+    <script src="js/app.js?v=5" defer></script>
 </body>
 </html>
