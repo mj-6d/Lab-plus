@@ -1562,3 +1562,36 @@ openFeature = function(name) {
         openStatsScreen();
     }
 };
+// ربط جميع أزرار البطاقات والقائمة الجانبية مباشرة بالشاشات الحقيقية
+function bindAllLabButtons() {
+    document.querySelectorAll('button, a').forEach(el => {
+        const txt = el.textContent || '';
+        const attr = el.getAttribute('onclick') || '';
+        if (!attr.includes('openFeature')) return;
+
+        el.removeAttribute('onclick');
+        el.addEventListener('click', function(e) {
+            e.preventDefault();
+            if (txt.includes('تسجيل') || txt.includes('باركود')) openRegistrationModal();
+            else if (txt.includes('النتائج') || txt.includes('واتس')) openResultsScreen();
+            else if (txt.includes('التحاليل والباقات')) openLabManagementHub('tests');
+            else if (txt.includes('القيم المرجعية')) openLabManagementHub('ranges');
+            else if (txt.includes('المخزون') || txt.includes('إدارة المختبر')) openLabManagementHub('inv');
+            else if (txt.includes('المصاريف') || txt.includes('المالية')) openFinanceScreen();
+            else if (txt.includes('الأطباء')) openDoctorsScreen();
+            else if (txt.includes('مؤقت')) { injectToolsModals(); renderTimers(); document.getElementById('timer-modal').classList.remove('hidden'); }
+            else if (txt.includes('النداء')) forceOpenVoiceCall();
+            else if (txt.includes('الإعدادات')) openSettingsScreen();
+            else if (txt.includes('المواعيد')) { injectFinalModals(); renderAppointments(); document.getElementById('appt-modal').classList.remove('hidden'); }
+            else if (txt.includes('الذكاء')) {
+                injectFinalModals();
+                if (visits.length === 0) { alert('يرجى تسجيل مريض وإدخال نتائجه أولاً.'); return; }
+                document.getElementById('ai-visit-select').innerHTML = visits.map(v => `<option value="${v.id}">${v.name} (${v.barcode})</option>`).join('');
+                analyzeVisitWithAI();
+                document.getElementById('ai-modal').classList.remove('hidden');
+            }
+            else if (txt.includes('الإحصائيات')) openStatsScreen();
+        });
+    });
+}
+bindAllLabButtons();
