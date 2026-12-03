@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة تحكم المدير العام | Lab+ Super Admin</title>
+    <script src="https://tailwindcss.com"></script>
+    <link href="https://googleapis.com" rel="stylesheet">
+    <style>body { font-family: 'Cairo', sans-serif; }</style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen p-4">
+
+    <div id="admin-auth" class="max-w-sm mx-auto mt-20 bg-slate-800 p-6 rounded-2xl border border-slate-700 shadow-2xl space-y-4 text-center">
+        <div class="w-14 h-14 bg-teal-600 rounded-2xl flex items-center justify-center mx-auto font-extrabold text-xl">Lab+</div>
+        <h2 class="text-lg font-extrabold">دخول المالك (Super Admin)</h2>
+        <input id="master-pass" type="password" placeholder="أدخل الرمز السري للمالك (9999)" class="w-full bg-slate-900 border border-slate-600 rounded-xl px-3 py-2.5 text-center text-white">
+        <button onclick="unlockSuperAdmin()" class="w-full bg-teal-600 hover:bg-teal-500 font-bold py-2.5 rounded-xl">دخول للوحة التحكم</button>
+    </div>
+
+    <div id="admin-panel" class="hidden max-w-3xl mx-auto space-y-5">
+        <div class="bg-slate-800 p-5 rounded-2xl border border-slate-700 flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <h1 class="text-xl font-extrabold text-teal-400">👑 إدارة اشتراكات المختبرات (Lab+)</h1>
+                <p class="text-xs text-slate-400">تفعيل الباقات (تجريبي 5 أيام / شهري / سنوي) مع حساب تاريخ الانتهاء التلقائي</p>
+            </div>
+            <button onclick="loadAllLabs()" class="bg-sky-600 hover:bg-sky-500 px-4 py-2 rounded-xl text-xs font-bold">🔄 تحديث القائمة</button>
+        </div>
+
+        <div class="bg-slate-800 p-5 rounded-2xl border border-slate-700 space-y-3">
+            <h3 class="font-bold text-sm text-teal-300">+ تفعيل أو تجديد اشتراك مختبر:</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                <input id="new-lab-id" type="text" placeholder="كود المختبر (مثل: lab_02)" dir="ltr" class="bg-slate-900 border border-slate-600 rounded-xl px-3 py-2.5 text-center font-bold">
+                <input id="new-lab-name" type="text" placeholder="اسم المختبر (مثل: مختبر الأمل)" class="bg-slate-900 border border-slate-600 rounded-xl px-3 py-2.5">
+                <select id="new-lab-plan" class="bg-slate-900 border border-slate-600 rounded-xl px-3 py-2.5 font-bold text-teal-300">
+                    <option value="trial|5">باقة تجريبية (5 أيام)</option>
+                    <option value="monthly|30">اشتراك شهري (30 يوماً)</option>
+                    <option value="yearly|365" selected>اشتراك سنوي (365 يوماً)</option>
+                </select>
+            </div>
+            <button onclick="registerNewLabSub()" class="w-full bg-teal-600 hover:bg-teal-500 font-bold py-2.5 rounded-xl text-sm">✅ تفعيل الاشتراك وحساب التاريخ</button>
+        </div>
+
+        <div id="labs-container" class="space-y-3"></div>
+    </div>
+
+    <script>
+        const DB_BASE = 'https://firebasedatabase.app';
+        const planNames = { trial: 'باقة تجريبية (5 أيام)', monthly: 'اشتراك شهري', yearly: 'اشتراك سنوي' };
+
+        function unlockSuperAdmin() {
+            if (document.getElementById('master-pass').value === '9999') {
+                document.getElementById('admin-auth').classList.add('hidden');
+                document.getElementById('admin-panel').classList.remove('hidden');
+                loadAllLabs();
+            } else {
+                alert('❌ الرمز السري غير صحيح!');
+            }
+        }
+
+        async function loadAllLabs() {
+            const box = document.getElementById('labs-container');
+            box.innerHTML = '<p class="text-center text-slate-400 text-sm py-4">جاري الاتصال بالسحابة...</p>';
+            try {
+                const res = await fetch(DB_BASE + '.json');
+                const data = await res.json();
+                if (!data) {
+                    box.innerHTML = '<p class="text-center text-slate-400 text-sm py-6 bg-slate-800 rounded-2xl">لا توجد مختبرات مسجلة في السحابة بعد.</p>';
+                    return;
+                }
+                const today = new Date().toISOString().split('T')[0];
+                box.innerHTML = Object.keys(data).map(id => {
+                    const lab = data[id] || {};
+                    const isExpired = lab.expiryDate && lab.expiryDate < today;
+                    const isActive = lab.subscriptionStatus !== 'suspended' && !isExpired;
+                    const labTitle = lab.labSettings?.labName || lab.ownerName || 'مختبر مشترك';
+                    const visitsCount = Array.isArray(lab.visits) ? lab.visits.length : 0;
+
+                    return `
+                    <div class="bg-slate-800 p-4 rounded-2xl border ${isActive ? 'border-slate-700' : 'border-red-500/60'} flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="bg-slate-900 text-teal-400 font-extrabold px-2.5 py-1 rounded-lg text-xs" dir="ltr">${id}</span>
+                                <h4 class="font-bold text-base">${labTitle}</h4>
+                            </div>
+                            <p class="text-xs text-slate-400 mt-1">الباقة: <strong class="text-slate-200">${lab.planType || 'سنوي'}</strong> | ينتهي في: <strong class="text-amber-400">${lab.expiryDate || 'غير محدد'}</strong> | المرضى: ${visitsCount}</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="px-2.5 py-1 rounded-lg text-xs font-bold ${isActive ? 'bg-emerald-500/20 text-emerald-400' : 'bg-red-500/20 text-red-400'}">
+                                ${isExpired ? 'منتهي الصلاحية ⌛' : (isActive ? 'نشط ✓' : 'متوقف ⛔')}
+                            </span>
+                            <button onclick="toggleLabSub('${id}', '${isActive ? 'suspended' : 'active'}')" class="${isActive ? 'bg-red-600 hover:bg-red-500' : 'bg-emerald-600 hover:bg-emerald-500'} px-3 py-1.5 rounded-xl text-xs font-bold">
+                                ${isActive ? 'إيقاف' : 'تفعيل'}
+                            </button>
+                        </div>
+                    </div>`;
+                }).join('');
+            } catch (e) {
+                box.innerHTML = '<p class="text-center text-red-400 text-sm py-4">⚠️ تعذر الاتصال بقاعدة البيانات.</p>';
+            }
+        }
+
+        async function registerNewLabSub() {
+            const id = document.getElementById('new-lab-id').value.trim().replace(/[^a-zA-Z0-9_-]/g, '');
+            const name = document.getElementById('new-lab-name').value.trim();
+            const [planKey, daysStr] = document.getElementById('new-lab-plan').value.split('|');
+            if (!id || !name) { alert('يرجى إدخال كود المختبر واسمه.'); return; }
+
+            const exp = new Date();
+            exp.setDate(exp.getDate() + Number(daysStr));
+            const expiryDate = exp.toISOString().split('T')[0];
+
+            await fetch(`${DB_BASE}/${id}.json`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    subscriptionStatus: 'active',
+                    planType: planNames[planKey],
+                    expiryDate: expiryDate,
+                    ownerName: name,
+                    labSettings: { labName: name, address: 'العراق', phone: '' }
+                })
+            });
+            document.getElementById('new-lab-id').value = '';
+            document.getElementById('new-lab-name').value = '';
+            alert(`✅ تم تفعيل (${planNames[planKey]}) للمختبر (${name})\nالكود: ${id}\nتاريخ الانتهاء: ${expiryDate}`);
+            loadAllLabs();
+        }
+
+        async function toggleLabSub(id, newStatus) {
+            await fetch(`${DB_BASE}/${id}.json`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ subscriptionStatus: newStatus })
+            });
+            loadAllLabs();
+        }
+    </script>
+</body>
+</html>
+
