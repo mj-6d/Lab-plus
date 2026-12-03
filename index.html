@@ -120,7 +120,7 @@
                     <div><h3 class="font-bold text-sm lg:text-lg">توليد باركود</h3><p class="text-[10px] lg:text-xs text-purple-100">Generate Barcode</p></div>
                     <div class="w-10 h-10 lg:w-12 lg:h-12 rounded-full bg-white/20 flex items-center justify-center shrink-0"><i data-lucide="barcode" class="w-6 h-6"></i></div>
                 </button>
-                <button onclick="openFeature('المواعيد')" class="card-hover bg-[#16877c] text-white rounded-2xl p-4 lg:p-5 flex items-center justify-between text-right">
+                <button onclick="injectFinalModals();renderAppointments();document.getElementById('appt-modal').classList.remove('hidden')" class="card-hover bg-[#16877c] text-white rounded-2xl p-4 lg:p-5 flex items-center justify-between text-right">
                     <div><h3 class="font-bold text-sm lg:text-lg">المواعيد</h3><p class="text-[10px] lg:text-xs text-teal-100">Appointments</p></div>
                     <div class="w-10 h-10 lg:w-12 lg:h-12 rounded-full bg-white/20 flex items-center justify-center shrink-0"><i data-lucide="calendar-clock" class="w-6 h-6"></i></div>
                 </button>
@@ -152,7 +152,7 @@
                     <div><h3 class="font-bold text-sm lg:text-lg">المصاريف والحسابات</h3><p class="text-[10px] lg:text-xs text-indigo-100">Expenses & Accounts</p></div>
                     <div class="w-10 h-10 lg:w-12 lg:h-12 rounded-full bg-white/20 flex items-center justify-center shrink-0"><i data-lucide="calculator" class="w-6 h-6"></i></div>
                 </button>
-                <button onclick="openFeature('الإعدادات')" class="card-hover bg-[#c5ccd4] text-slate-800 rounded-2xl p-4 lg:p-5 flex items-center justify-between text-right">
+                <button onclick="openSettingsScreen()" class="card-hover bg-[#c5ccd4] text-slate-800 rounded-2xl p-4 lg:p-5 flex items-center justify-between text-right">
                     <div><h3 class="font-bold text-sm lg:text-lg">الإعدادات</h3><p class="text-[10px] lg:text-xs text-slate-600">System Settings</p></div>
                     <div class="w-10 h-10 lg:w-12 lg:h-12 rounded-full bg-black/10 flex items-center justify-center shrink-0"><i data-lucide="settings" class="w-6 h-6 text-slate-700"></i></div>
                 </button>
@@ -179,7 +179,7 @@
         </div>
     </main>
 
-    <script src="js/app.js?v=37" defer></script>
+    <script src="js/app.js?v=38" defer></script>
     
         <script>
     fetch('js/app.js?v=' + Date.now())
