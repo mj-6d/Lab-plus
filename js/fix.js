@@ -72,34 +72,51 @@ window.saveFixSettings = function() {
 window.syncNowCloud = async function(showMsg = false) {
     const labId = (document.getElementById('fix-lab-id')?.value.trim() || localStorage.getItem('labplus_lab_id') || 'lab_01');
     localStorage.setItem('labplus_lab_id', labId);
-            const url = 'https://firebasedatabase.app' + labId + '.json';
+    const url = 'https://firebasedatabase.app' + labId + '.json';
     try {
+        const checkRes = await fetch(url);
+        const existing = await checkRes.json();
+        const today = new Date().toISOString().split('T')[0];
+
+        if (existing && (existing.subscriptionStatus === 'suspended' || (existing.expiryDate && existing.expiryDate < today))) {
+            alert('⛔ انتهت صلاحية اشتراك هذا المختبر أو تم إيقافه من قبل الإدارة. يرجى تجديد الاشتراك.');
+            return;
+        }
+
         await fetch(url, {
-            method: 'PUT',
+            method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
+                subscriptionStatus: existing?.subscriptionStatus || 'active',
                 visits: JSON.parse(localStorage.getItem('labplus_visits') || '[]'),
                 labTests: JSON.parse(localStorage.getItem('labplus_tests') || '[]'),
                 labSettings: JSON.parse(localStorage.getItem('labplus_settings') || '{}'),
                 updatedAt: Date.now()
             })
         });
-        if (showMsg) alert(`☁️ تم رفع ومزامنة بيانات المختبر (${labId}) بنجاح!`);
-    } catch (e) { if (showMsg) alert('⚠️ تعذر الاتصال بالسحابة.'); }
+        if (showMsg) alert('☁️ تم رفع ومزامنة بيانات المختبر (' + labId + ') بنجاح!');
+    } catch (e) { if (showMsg) alert('⚠️ تعذر الاتصال بالسحابة: ' + e.message); }
 };
 
 window.pullNowCloud = async function() {
     const labId = (document.getElementById('fix-lab-id')?.value.trim() || localStorage.getItem('labplus_lab_id') || 'lab_01');
-        const url = 'https://firebasedatabase.app' + labId + '.json';
+    const url = 'https://firebasedatabase.app' + labId + '.json';
     try {
         const res = await fetch(url);
         const data = await res.json();
+        const today = new Date().toISOString().split('T')[0];
+
+        if (data && (data.subscriptionStatus === 'suspended' || (data.expiryDate && data.expiryDate < today))) {
+            document.body.innerHTML = '<div style="padding:50px;text-align:center;font-family:Tahoma,sans-serif;"><h2 style="color:#dc2626;">⛔ انتهت صلاحية اشتراك البرنامج (Lab+)</h2><p>كود المختبر: ' + labId + ' — يرجى التواصل مع الإدارة لتجديد الاشتراك.</p></div>';
+            return;
+        }
+
         if (data && data.visits) {
             localStorage.setItem('labplus_visits', JSON.stringify(data.visits));
             if (data.labTests) localStorage.setItem('labplus_tests', JSON.stringify(data.labTests));
-            alert(`☁️ تم جلب أحدث البيانات للمختبر (${labId})!`);
+            alert('☁️ تم جلب أحدث البيانات للمختبر (' + labId + ') بنجاح!');
             location.reload();
-        } else { alert('لا توجد بيانات محفوظة لهذا الكود في السحابة بعد.'); }
+        } else { alert('تم التحقق من الاشتراك بنجاح! لا توجد بيانات مرضى مرفوعة لهذا الكود بعد.'); }
     } catch (e) { alert('⚠️ تعذر جلب البيانات من السحابة.'); }
 };
 
