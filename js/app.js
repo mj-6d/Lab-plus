@@ -1149,3 +1149,154 @@ function openCompoundBuilder() {
     refreshCompoundSelect();
     document.getElementById('compound-builder-modal').classList.remove('hidden');
 }
+// 14. نظام الهوية البصرية (الشعار والخلفية المائية) والحماية وكلمات المرور
+let securityConfig = JSON.parse(localStorage.getItem('labplus_security') || JSON.stringify({
+    loginEnabled: false,
+    username: 'admin',
+    password: '123',
+    adminPin: '1234',
+    logoData: '',
+    watermarkEnabled: true
+}));
+
+function saveSecurityConfig() {
+    localStorage.setItem('labplus_security', JSON.stringify(securityConfig));
+}
+
+// شاشة تسجيل الدخول عند فتح البرنامج (إذا كانت مفعلة)
+function checkAppLoginLock() {
+    if (!securityConfig.loginEnabled || sessionStorage.getItem('labplus_logged_in') === 'true') return;
+    const lockHTML = `
+    <div id="login-lock-screen" class="fixed inset-0 bg-slate-900 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl w-full max-w-sm p-6 shadow-2xl space-y-4 text-center">
+            <div class="w-16 h-16 rounded-2xl bg-teal-600 text-white font-extrabold text-2xl flex items-center justify-center mx-auto shadow">Lab+</div>
+            <h3 class="font-extrabold text-lg text-slate-800">تسجيل الدخول للنظام</h3>
+            <p class="text-xs text-slate-500">${labSettings.labName}</p>
+            <input id="login-user" type="text" placeholder="اسم المستخدم (Username)" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">
+            <input id="login-pass" type="password" placeholder="كلمة المرور (Password)" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">
+            <button onclick="verifyAppLogin()" class="w-full bg-teal-600 text-white font-bold py-3 rounded-xl shadow">دخول</button>
+        </div>
+    </div>`;
+    document.body.insertAdjacentHTML('beforeend', lockHTML);
+}
+
+function verifyAppLogin() {
+    const u = document.getElementById('login-user').value.trim();
+    const p = document.getElementById('login-pass').value.trim();
+    if (u === securityConfig.username && p === securityConfig.password) {
+        sessionStorage.setItem('labplus_logged_in', 'true');
+        document.getElementById('login-lock-screen').remove();
+    } else {
+        alert('اسم المستخدم أو كلمة المرور غير صحيحة!');
+    }
+}
+checkAppLoginLock();
+
+// التحقق من كلمة مرور الإدارة قبل فتح الإعدادات أو تعديل الأسعار
+function verifyAdminAccess(callback) {
+    if (!securityConfig.adminPin) { callback(); return; }
+    const entered = prompt('🔒 أدخل كلمة مرور الإدارة للمتابعة:');
+    if (entered === securityConfig.adminPin) {
+        callback();
+    } else if (entered !== null) {
+        alert('كلمة مرور الإدارة غير صحيحة!');
+    }
+}
+function handleLogoUpload(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        securityConfig.logoData = e.target.result;
+        saveSecurityConfig();
+        alert('تم رفع شعار المختبر بنجاح!');
+    };
+    reader.readAsDataURL(file);
+}
+
+// تطوير نافذة الإعدادات لإضافة الشعار والخلفية المائية وكلمات المرور
+const secPrevOpenSettings = openSettingsScreen;
+openSettingsScreen = function() {
+    verifyAdminAccess(() => {
+        secPrevOpenSettings();
+        const body = document.querySelector('#settings-modal .p-5');
+        if (body && !document.getElementById('sec-settings-box')) {
+            const extraHTML = `
+            <div id="sec-settings-box" class="border-t border-slate-200 pt-3 mt-3 space-y-2.5">
+                <p class="font-extrabold text-teal-800 text-xs">🖼️ الشعار والخلفية المائية للتقرير:</p>
+                <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-2.5 rounded-xl">
+                    <input type="file" accept="image/*" onchange="handleLogoUpload(event)" class="text-[11px]">
+                    <label class="flex items-center gap-1.5 font-bold text-slate-700">
+                        <input id="set-watermark" type="checkbox" ${securityConfig.watermarkEnabled ? 'checked' : ''}>
+                        <span>تفعيل الخلفية المائية</span>
+                    </label>
+                </div>
+
+                <p class="font-extrabold text-teal-800 text-xs pt-1">🔐 الأمان وكلمات المرور:</p>
+                <div class="bg-slate-50 p-3 rounded-xl space-y-2">
+                    <label class="flex items-center gap-2 font-bold text-slate-700">
+                        <input id="set-login-enabled" type="checkbox" ${securityConfig.loginEnabled ? 'checked' : ''}>
+                        <span>تفعيل قفل الدخول عند فتح البرنامج</span>
+                    </label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <input id="set-login-user" type="text" value="${securityConfig.username}" placeholder="اسم المستخدم" class="border border-slate-300 rounded-lg px-2.5 py-1.5">
+                        <input id="set-login-pass" type="text" value="${securityConfig.password}" placeholder="كلمة مرور الدخول" class="border border-slate-300 rounded-lg px-2.5 py-1.5">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-slate-500 mb-1">كلمة مرور الإدارة (لتغيير الإعدادات والأسعار):</label>
+                        <input id="set-admin-pin" type="text" value="${securityConfig.adminPin}" placeholder="اتركه فارغاً لإلغاء القفل" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-bold text-center">
+                    </div>
+                </div>
+            </div>`;
+            const btnSave = body.querySelector('button[onclick="saveLabSettings()"]');
+            if (btnSave) btnSave.parentElement.insertAdjacentHTML('beforebegin', extraHTML);
+        }
+    });
+};
+
+// حفظ إعدادات الأمان والشعار مع الإعدادات العامة
+const secPrevSaveSettings = saveLabSettings;
+saveLabSettings = function() {
+    if (document.getElementById('set-watermark')) {
+        securityConfig.watermarkEnabled = document.getElementById('set-watermark').checked;
+        securityConfig.loginEnabled = document.getElementById('set-login-enabled').checked;
+        securityConfig.username = document.getElementById('set-login-user').value.trim() || 'admin';
+        securityConfig.password = document.getElementById('set-login-pass').value.trim() || '123';
+        securityConfig.adminPin = document.getElementById('set-admin-pin').value.trim();
+        saveSecurityConfig();
+    }
+    secPrevSaveSettings();
+};
+
+// حماية تعديل الأسعار وإدارة المختبر بكلمة مرور الإدارة
+const secPrevOpenFeature = openFeature;
+openFeature = function(name) {
+    if (name.includes('التحاليل') || name.includes('القيم') || name.includes('المختبر')) {
+        verifyAdminAccess(() => secPrevOpenFeature(name));
+    } else {
+        secPrevOpenFeature(name);
+    }
+};
+
+// إضافة الشعار والخلفية المائية لورقة التقرير عند الطباعة
+const secPrevPrint = saveAndPrintReport;
+saveAndPrintReport = function() {
+    const origOpen = window.open;
+    window.open = function(url, target) {
+        const win = origOpen.call(window, url, target);
+        if (win && securityConfig.logoData) {
+            const origWrite = win.document.write.bind(win.document);
+            win.document.write = function(html) {
+                const logoHeader = `<img src="${securityConfig.logoData}" style="height:55px;width:55px;object-fit:contain;border-radius:8px;margin-left:10px;">`;
+                const watermarkBg = securityConfig.watermarkEnabled
+                    ? `<img src="${securityConfig.logoData}" style="position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:320px;opacity:0.08;pointer-events:none;z-index:-1;">`
+                    : '';
+                html = html.replace('<body ', `<body `).replace('<tbody>', `${watermarkBg}<tbody>`).replace('<h2 ', `<div style="display:flex;align-items:center;">${logoHeader}<h2 `).replace('</h2>', '</h2></div>');
+                origWrite(html);
+            };
+        }
+        return win;
+    };
+    secPrevPrint();
+    window.open = origOpen;
+};
