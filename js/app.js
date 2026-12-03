@@ -1495,7 +1495,7 @@ openSettingsScreen = function() {
     }
 };
 // 17. قاعدة البيانات المركزية متعددة المختبرات (Multi-Tenant Cloud Sync)
-const CENTRAL_FIREBASE_URL = 'ضع_رابط_فايربيس_هنا'; // مثال: https://firebaseio.com
+const CENTRAL_FIREBASE_URL = 'https://lab-plus-cloud-default-rtdb.europe-west1.firebasedatabase.app/';
 let labCodeId = localStorage.getItem('labplus_lab_id') || 'lab_01';
 
 function getCloudEndpoint() {
