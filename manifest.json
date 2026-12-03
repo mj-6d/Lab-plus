@@ -1,0 +1,9 @@
+{
+  "name": "Lab+ | نظام إدارة المختبرات الذكي",
+  "short_name": "Lab+",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f3f5f9",
+  "theme_color": "#0f766e",
+  "orientation": "any"
+}
