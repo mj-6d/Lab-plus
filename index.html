@@ -180,5 +180,16 @@
     </main>
 
     <script src="js/app.js?v=14" defer></script>
+        <script>
+    fetch('js/app.js?v=' + Date.now())
+      .then(r => r.text())
+      .then(code => {
+        try { new Function(code); }
+        catch (err) { alert('❌ تم اكتشاف سبب التوقف في js/app.js:\n' + err.message); }
+      });
+    </script>
+</body>
+</html>
+
 </body>
 </html>
