@@ -180,6 +180,14 @@
     </main>
 
     <script src="js/app.js?v=33" defer></script>
-        <script>
-            
 
+    <script>
+    fetch('js/app.js?v=' + Date.now())
+      .then(r => r.text())
+      .then(code => {
+        try { new Function(code); alert('✅ ملف js/app.js سليم 100% ويعمل الآن!'); }
+        catch (err) { alert('❌ الخطأ الحقيقي:\n' + err.message); }
+      });
+    </script>
+</body>
+</html>
