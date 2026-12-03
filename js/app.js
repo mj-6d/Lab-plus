@@ -1,4 +1,73 @@
-    <script src="js/app.js?v=19" defer></script>
+// 15. الإعدادات المتقدمة للتحاليل (Male/Female Range + القسم + نوع العينة + الحذف)
+function getEffectiveRange(test, gender) {
+    if (test.splitGender) {
+        return gender === 'أنثى' ? (test.rangeFemale || test.range) : (test.rangeMale || test.range);
+    }
+    return test.range || '-';
+}
+
+function toggleGenderRangeInputs(prefix) {
+    const isSplit = document.getElementById(`${prefix}-split-gender`).checked;
+    document.getElementById(`${prefix}-single-box`).classList.toggle('hidden', isSplit);
+    document.getElementById(`${prefix}-gender-box`).classList.toggle('hidden', !isSplit);
+}
+
+// تحديث تبويب التحاليل والأسعار في إدارة المختبر ليشمل الإعدادات المتقدمة
+const advPrevSwitchTab = switchLabTab;
+switchLabTab = function(tab) {
+    advPrevSwitchTab(tab);
+    if (tab === 'tests') {
+        const body = document.getElementById('lab-hub-body');
+        body.innerHTML = `
+            <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2.5 text-xs">
+                <p class="font-extrabold text-teal-800">+ إضافة تحليل جديد بإعدادات متقدمة:</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <input id="adv-t-name" type="text" placeholder="اسم التحليل (مثل: Ferritin) *" class="border border-slate-300 rounded-lg px-3 py-2 bg-white">
+                    <input id="adv-t-code" type="text" placeholder="الرمز المختصر (مثل: FER) *" class="border border-slate-300 rounded-lg px-3 py-2 bg-white">
+                    <input id="adv-t-price" type="number" placeholder="السعر (د.ع) *" class="border border-slate-300 rounded-lg px-3 py-2 bg-white">
+                    <input id="adv-t-unit" type="text" placeholder="الوحدة (مثل: ng/mL)" class="border border-slate-300 rounded-lg px-3 py-2 bg-white">
+                    <select id="adv-t-cat" class="border border-slate-300 rounded-lg px-2.5 py-2 bg-white">
+                        <option value="كيمياء سريرية">القسم: كيمياء سريرية</option>
+                        <option value="هرمونات">القسم: هرمونات</option>
+                        <option value="أمراض دم">القسم: أمراض دم</option>
+                        <option value="مناعة وفيروسات">القسم: مناعة وفيروسات</option>
+                    </select>
+                    <input id="adv-t-sample" type="text" placeholder="نوع الأنبوب (مثل: Gel Tube / EDTA)" class="border border-slate-300 rounded-lg px-3 py-2 bg-white">
+                </div>
+
+                <div class="bg-white p-2.5 rounded-lg border border-slate-200 space-y-2">
+                    <label class="flex items-center gap-2 font-bold text-slate-700 cursor-pointer">
+                        <input id="adv-split-gender" type="checkbox" onchange="toggleGenderRangeInputs('adv')" class="accent-teal-600">
+                        <span>تخصيص النسبة الطبيعية حسب الجنس (Male / Female)</span>
+                    </label>
+                    <div id="adv-single-box">
+                        <input id="adv-t-range" type="text" placeholder="المعدل الطبيعي الموحد (Single Range)" class="w-full border border-slate-300 rounded-lg px-3 py-1.5">
+                    </div>
+                    <div id="adv-gender-box" class="hidden grid grid-cols-2 gap-2">
+                        <input id="adv-t-male" type="text" placeholder="نسبة الذكور (Male)" class="border border-blue-300 rounded-lg px-2.5 py-1.5 bg-blue-50/40">
+                        <input id="adv-t-female" type="text" placeholder="نسبة الإناث (Female)" class="border border-pink-300 rounded-lg px-2.5 py-1.5 bg-pink-50/40">
+                    </div>
+                </div>
+
+                <button onclick="addAdvancedLabTest()" class="w-full bg-teal-600 text-white font-bold py-2.5 rounded-lg shadow">+ حفظ التحليل في القائمة</button>
+            </div>
+
+            <div class="space-y-2">
+                ${labTests.map(t => `
+                <div class="p-3 bg-white border border-slate-200 rounded-xl flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div>
+                        <p class="font-bold text-slate-800">${t.name} <span class="text-slate-400">(${t.code})</span></p>
+                        <p class="text-[11px] text-slate-500">${t.category || 'عام'} | العينة: ${t.sample || '-'} | ${t.splitGender ? `M: ${t.rangeMale} / F: ${t.rangeFemale}` : `الطبيعي: ${t.range}`}</p>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <input type="number" value="${t.price}" onchange="updateTestPrice(${t.id}, this.value)" class="w-20 border border-slate-300 rounded-lg px-2 py-1 text-center font-bold text-teal-700">
+                        <button onclick="deleteLabTest(${t.id})" class="bg-red-50 text-red-600 font-bold px-2 py-1 rounded-lg">حذف</button>
+                    </div>
+                </div>`).join('')}
+            </div>`;
+    }
+};
+<script src="js/app.js?v=19" defer></script>
         lucide.createIcons();
 
 const labTests = [
@@ -1300,3 +1369,227 @@ saveAndPrintReport = function() {
     secPrevPrint();
     window.open = origOpen;
 };
+function addAdvancedLabTest() {
+    const name = document.getElementById('adv-t-name').value.trim();
+    const code = document.getElementById('adv-t-code').value.trim().toUpperCase();
+    const price = Number(document.getElementById('adv-t-price').value);
+    if (!name || !code || !price) { alert('يرجى إدخال اسم التحليل والرمز والسعر.'); return; }
+
+    const splitGender = document.getElementById('adv-split-gender').checked;
+    const rangeMale = document.getElementById('adv-t-male').value.trim();
+    const rangeFemale = document.getElementById('adv-t-female').value.trim();
+    const singleRange = document.getElementById('adv-t-range').value.trim() || '-';
+
+    labTests.unshift({
+        id: Date.now(),
+        code,
+        name,
+        price,
+        unit: document.getElementById('adv-t-unit').value.trim() || '-',
+        category: document.getElementById('adv-t-cat').value,
+        sample: document.getElementById('adv-t-sample').value.trim() || '-',
+        splitGender,
+        rangeMale: rangeMale || singleRange,
+        rangeFemale: rangeFemale || singleRange,
+        range: splitGender ? `M: ${rangeMale} | F: ${rangeFemale}` : singleRange
+    });
+    localStorage.setItem('labplus_tests', JSON.stringify(labTests));
+    switchLabTab('tests');
+}
+
+function deleteLabTest(id) {
+    if (!confirm('هل أنت متأكد من حذف هذا التحليل؟')) return;
+    const idx = labTests.findIndex(t => t.id === id);
+    if (idx > -1) {
+        labTests.splice(idx, 1);
+        localStorage.setItem('labplus_tests', JSON.stringify(labTests));
+        switchLabTab('tests');
+    }
+}
+
+// تطوير تبويب القيم المرجعية ليتيح التبديل بين رينج موحد أو Male / Female لأي تحليل موجود
+const advPrevRangesTab = switchLabTab;
+switchLabTab = function(tab) {
+    advPrevRangesTab(tab);
+    if (tab === 'ranges') {
+        const body = document.getElementById('lab-hub-body');
+        body.innerHTML = `
+            <p class="text-xs text-slate-500">فعّل خيار <strong>Male / Female</strong> لأي تحليل لتخصيص النسبة حسب الجنس، أو ألغِ التفعيل لإبقائه نسبة واحدة:</p>
+            <div class="space-y-2.5">
+                ${labTests.map(t => `
+                <div class="p-3 bg-white border border-slate-200 rounded-xl space-y-2 text-xs">
+                    <div class="flex items-center justify-between">
+                        <span class="font-bold text-slate-800">${t.name} (${t.code})</span>
+                        <label class="flex items-center gap-1.5 font-bold text-teal-700 cursor-pointer">
+                            <input type="checkbox" ${t.splitGender ? 'checked' : ''} onchange="toggleExistingTestGender(${t.id}, this.checked)">
+                            <span>تخصيص Male / Female</span>
+                        </label>
+                    </div>
+                    ${t.splitGender ? `
+                    <div class="grid grid-cols-2 gap-2">
+                        <div><span class="text-[10px] text-blue-600 font-bold">Male:</span><input type="text" value="${t.rangeMale || ''}" onchange="updateGenderRangeVal(${t.id}, 'M', this.value)" class="w-full border border-blue-200 rounded px-2 py-1 mt-0.5"></div>
+                        <div><span class="text-[10px] text-pink-600 font-bold">Female:</span><input type="text" value="${t.rangeFemale || ''}" onchange="updateGenderRangeVal(${t.id}, 'F', this.value)" class="w-full border border-pink-200 rounded px-2 py-1 mt-0.5"></div>
+                    </div>` : `
+                    <div><input type="text" value="${t.range || ''}" onchange="updateTestRange(${t.id}, this.value)" class="w-full border border-slate-300 rounded px-2.5 py-1 text-center font-semibold text-blue-700"></div>`}
+                </div>`).join('')}
+            </div>`;
+    }
+};
+
+function toggleExistingTestGender(id, isChecked) {
+    const t = labTests.find(x => x.id === id);
+    if (t) {
+        t.splitGender = isChecked;
+        if (isChecked && !t.rangeMale) { t.rangeMale = t.range; t.rangeFemale = t.range; }
+        localStorage.setItem('labplus_tests', JSON.stringify(labTests));
+        switchLabTab('ranges');
+    }
+}
+
+function updateGenderRangeVal(id, genderKey, val) {
+    const t = labTests.find(x => x.id === id);
+    if (t) {
+        if (genderKey === 'M') t.rangeMale = val.trim();
+        else t.rangeFemale = val.trim();
+        t.range = `M: ${t.rangeMale} | F: ${t.rangeFemale}`;
+        localStorage.setItem('labplus_tests', JSON.stringify(labTests));
+    }
+}
+// 16. استعادة النسخة الاحتياطية (Restore Backup)
+function restoreBackupJSON(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        try {
+            const data = JSON.parse(e.target.result);
+            if (data.visits) localStorage.setItem('labplus_visits', JSON.stringify(data.visits));
+            if (data.labTests) localStorage.setItem('labplus_tests', JSON.stringify(data.labTests));
+            if (data.compoundPanels) localStorage.setItem('labplus_compounds', JSON.stringify(data.compoundPanels));
+            if (data.inventory) localStorage.setItem('labplus_inventory', JSON.stringify(data.inventory));
+            if (data.expenses) localStorage.setItem('labplus_expenses', JSON.stringify(data.expenses));
+            if (data.doctors) localStorage.setItem('labplus_doctors', JSON.stringify(data.doctors));
+            if (data.labSettings) localStorage.setItem('labplus_settings', JSON.stringify(data.labSettings));
+            if (data.securityConfig) localStorage.setItem('labplus_security', JSON.stringify(data.securityConfig));
+            alert('✅ تمت استعادة النسخة الاحتياطية بنجاح! سيتم إعادة تحميل البرنامج الآن.');
+            location.reload();
+        } catch (err) {
+            alert('❌ ملف النسخة الاحتياطية غير صالح.');
+        }
+    };
+    reader.readAsText(file);
+}
+
+// إضافة زر استعادة النسخة الاحتياطية داخل نافذة الإعدادات تلقائياً
+const restorePrevOpenSettings = openSettingsScreen;
+openSettingsScreen = function() {
+    restorePrevOpenSettings();
+    const body = document.querySelector('#settings-modal .p-5');
+    if (body && !document.getElementById('btn-restore-backup')) {
+        const restoreHTML = `
+        <div id="btn-restore-backup" class="bg-blue-50 p-3 rounded-xl border border-blue-200 flex items-center justify-between gap-2 mt-2">
+            <span class="font-bold text-blue-800">📥 استعادة نسخة احتياطية (.json):</span>
+            <input type="file" accept=".json" onchange="restoreBackupJSON(event)" class="text-[11px] w-44">
+        </div>`;
+        body.insertAdjacentHTML('beforeend', restoreHTML);
+    }
+};
+// 17. قاعدة البيانات المركزية متعددة المختبرات (Multi-Tenant Cloud Sync)
+const CENTRAL_FIREBASE_URL = 'ضع_رابط_فايربيس_هنا'; // مثال: https://firebaseio.com
+let labCodeId = localStorage.getItem('labplus_lab_id') || 'lab_01';
+
+function getCloudEndpoint() {
+    if (!CENTRAL_FIREBASE_URL || CENTRAL_FIREBASE_URL.includes('ضع_رابط')) return null;
+    const cleanId = labCodeId.replace(/[^a-zA-Z0-9_-]/g, '') || 'lab_01';
+    return `${CENTRAL_FIREBASE_URL.replace(/\/$/, '')}/labs/${cleanId}.json`;
+}
+
+async function pushToCloud() {
+    const endpoint = getCloudEndpoint();
+    if (!endpoint) return;
+    try {
+        // التحقق أولاً من حالة الاشتراك قبل الرفع
+        const checkRes = await fetch(endpoint);
+        const existing = await checkRes.json();
+        if (existing && existing.subscriptionStatus === 'suspended') {
+            alert('⛔ تم إيقاف اشتراك هذا المختبر من قبل الإدارة. يرجى تجديد الاشتراك للمتابعة.');
+            return;
+        }
+        await fetch(endpoint, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                subscriptionStatus: existing?.subscriptionStatus || 'active',
+                visits, labTests, compoundPanels, inventory, expenses, doctors, labSettings,
+                updatedAt: Date.now()
+            })
+        });
+    } catch (e) { console.log('Offline mode'); }
+}
+
+async function pullFromCloud(showAlert = false) {
+    const endpoint = getCloudEndpoint();
+    if (!endpoint) return;
+    try {
+        const res = await fetch(endpoint);
+        const data = await res.json();
+        if (data && data.subscriptionStatus === 'suspended') {
+            document.body.innerHTML = `<div style="padding:40px;text-align:center;font-family:Tahoma,sans-serif;">
+                <h2 style="color:#dc2626;">⛔ انتهت صلاحية اشتراك النظام (Lab+)</h2>
+                <p>يرجى التواصل مع الإدارة لتجديد الاشتراك وتفعيل الحساب (${labCodeId}).</p>
+            </div>`;
+            return;
+        }
+        if (data && data.visits) {
+            localStorage.setItem('labplus_visits', JSON.stringify(data.visits));
+            if (data.labTests) localStorage.setItem('labplus_tests', JSON.stringify(data.labTests));
+            if (data.compoundPanels) localStorage.setItem('labplus_compounds', JSON.stringify(data.compoundPanels));
+            if (data.inventory) localStorage.setItem('labplus_inventory', JSON.stringify(data.inventory));
+            if (data.expenses) localStorage.setItem('labplus_expenses', JSON.stringify(data.expenses));
+            if (data.doctors) localStorage.setItem('labplus_doctors', JSON.stringify(data.doctors));
+            if (showAlert) {
+                alert(`☁️ تمت مزامنة بيانات المختبر (${labCodeId}) بنجاح!`);
+                location.reload();
+            }
+        }
+    } catch (e) {
+        if (showAlert) alert('⚠️ تعذر الاتصال بالخادم السحابي، تأكد من اتصال الإنترنت.');
+    }
+}
+
+// ربط المزامنة التلقائية عند تسجيل مريض أو حفظ نتيجة
+const centralPrevSaveVisit = savePatientVisit;
+savePatientVisit = function() { centralPrevSaveVisit(); pushToCloud(); };
+
+const centralPrevSaveReport = saveAndPrintReport;
+saveAndPrintReport = function() { centralPrevSaveReport(); pushToCloud(); };
+
+// إضافة خانة "كود اشتراك المختبر" داخل الإعدادات بدلاً من رابط السحابة
+const centralPrevOpenSettings = openSettingsScreen;
+openSettingsScreen = function() {
+    centralPrevOpenSettings();
+    const body = document.querySelector('#settings-modal .p-5');
+    if (body && !document.getElementById('central-id-box')) {
+        const boxHTML = `
+        <div id="central-id-box" class="bg-sky-50 p-3 rounded-xl border border-sky-200 space-y-2 mt-2">
+            <p class="font-extrabold text-sky-900">☁️ المزامنة السحابية وكود اشتراك المختبر:</p>
+            <div class="flex gap-2">
+                <input id="set-lab-code-id" type="text" value="${labCodeId}" placeholder="كود المختبر (مثل: lab_01)" dir="ltr" class="flex-1 border border-sky-300 rounded-lg px-2.5 py-1.5 bg-white text-xs font-bold text-center">
+                <button onclick="saveLabCodeId()" class="bg-sky-600 text-white font-bold px-3 py-1.5 rounded-lg">تفعيل ومزامنة</button>
+                <button onclick="pullFromCloud(true)" class="bg-teal-600 text-white font-bold px-3 py-1.5 rounded-lg">تحديث</button>
+            </div>
+        </div>`;
+        body.insertAdjacentHTML('beforeend', boxHTML);
+    }
+};
+
+function saveLabCodeId() {
+    const newId = document.getElementById('set-lab-code-id').value.trim();
+    if (!newId) return;
+    labCodeId = newId;
+    localStorage.setItem('labplus_lab_id', labCodeId);
+    pushToCloud().then(() => alert(`✅ تم ربط هذا الجهاز بحساب المختبر: ${labCodeId}`));
+}
+
+// مزامنة تلقائية في الخلفية عند فتح البرنامج
+pullFromCloud(false);
