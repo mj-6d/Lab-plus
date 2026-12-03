@@ -1593,3 +1593,6 @@ function saveLabCodeId() {
 
 // مزامنة تلقائية في الخلفية عند فتح البرنامج
 pullFromCloud(false);
+window.onerror = function(msg, url, line) {
+    alert('خطأ في السطر رقم ' + line + ':\n' + msg);
+};
