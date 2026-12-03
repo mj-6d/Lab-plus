@@ -344,7 +344,7 @@ function saveAndPrintReport() {
                 <thead><tr style="background:#0f766e;color:#fff;"><th style="padding:8px;">الفحص (Test)</th><th style="padding:8px;text-align:center;">النتيجة (Result)</th><th style="padding:8px;text-align:center;">الوحدة</th><th style="padding:8px;text-align:center;">المعدل الطبيعي</th></tr></thead>
                 <tbody>${rows}</tbody>
             </table>
-            <script>window.print();</script>
+            <scr` + `ipt>window.print();</scr` + `ipt>
         </body></html>`);
     reportWin.document.close();
 }
