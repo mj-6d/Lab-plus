@@ -180,14 +180,18 @@
     </main>
 
     <script src="js/app.js?v=33" defer></script>
-
-    <script>
+    
+        <script>
     fetch('js/app.js?v=' + Date.now())
       .then(r => r.text())
       .then(code => {
-        try { new Function(code); alert('✅ ملف js/app.js سليم 100% ويعمل الآن!'); }
-        catch (err) { alert('❌ الخطأ الحقيقي:\n' + err.message); }
+        code.split('\n').forEach((line, idx) => {
+          if (line.includes('<script') || line.trim().startsWith('<!DOCTYPE')) {
+            alert('🎯 السطر الخاطئ هو رقم: ' + (idx + 1) + '\n' + line);
+          }
+        });
       });
     </script>
 </body>
 </html>
+
