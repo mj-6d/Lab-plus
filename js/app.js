@@ -798,6 +798,48 @@ function announcePatient() {
     alert(`🔊 نداء صوتي:\n${text}`);
 }
 // 8. نظام المناداة اليدوية للمرضى المكتملة نتائجهم بأقرب صوت بشري
+function playHospitalChime(callback) {
+    try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioCtx();
+        const notes = [659.25, 523.25];
+        notes.forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.45);
+            gain.gain.setValueAtTime(0.25, ctx.currentTime + i * 0.45);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.45 + 0.8);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(ctx.currentTime + i * 0.45);
+            osc.stop(ctx.currentTime + i * 0.45 + 0.8);
+        });
+        setTimeout(callback, 950);
+    } catch (e) {
+        callback();
+    }
+}
+
+function speakNaturalArabic(patientName) {
+    if (!patientName) return;
+    playHospitalChime(() => {
+        const text = `${patientName} ،، يُرجى الحُضورُ لاستلامِ النَّتيجة`;
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(text);
+            const voices = window.speechSynthesis.getVoices();
+            const humanVoice = voices.find(v => v.lang.includes('ar') && (v.name.includes('Natural') || v.name.includes('Online')))
+                            || voices.find(v => v.lang.includes('ar') && v.name.includes('Google'))
+                            || voices.find(v => v.lang.includes('ar'));
+            if (humanVoice) utter.voice = humanVoice;
+            utter.lang = 'ar-SA';
+            utter.rate = 0.88;
+            utter.pitch = 1.02;
+            window.speechSynthesis.speak(utter);
+        }
+    });
+}
 
 
 if ('speechSynthesis' in window) {
