@@ -72,7 +72,8 @@ window.saveFixSettings = function() {
 window.syncNowCloud = async function(showMsg = false) {
     const labId = (document.getElementById('fix-lab-id')?.value.trim() || localStorage.getItem('labplus_lab_id') || 'lab_01');
     localStorage.setItem('labplus_lab_id', labId);
-    const url = 'https://firebasedatabase.app' + labId + '.json';
+        const host = 'https://lab-plus-cloud-default-rtdb.' + 'europe-west1.firebasedatabase.app';
+    const url = host + '/labs/' + labId + '.json';
     try {
         const checkRes = await fetch(url);
         const existing = await checkRes.json();
@@ -100,7 +101,8 @@ window.syncNowCloud = async function(showMsg = false) {
 
 window.pullNowCloud = async function() {
     const labId = (document.getElementById('fix-lab-id')?.value.trim() || localStorage.getItem('labplus_lab_id') || 'lab_01');
-    const url = 'https://firebasedatabase.app' + labId + '.json';
+        const host = 'https://lab-plus-cloud-default-rtdb.' + 'europe-west1.firebasedatabase.app';
+    const url = host + '/labs/' + labId + '.json';
     try {
         const res = await fetch(url);
         const data = await res.json();
