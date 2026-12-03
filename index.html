@@ -179,17 +179,25 @@
         </div>
     </main>
 
-    <script src="js/app.js?v=14" defer></script>
+    <script src="js/app.js?v=15" defer></script>
+        <script>
         <script>
     fetch('js/app.js?v=' + Date.now())
       .then(r => r.text())
       .then(code => {
-        try { new Function(code); }
-        catch (err) { alert('❌ تم اكتشاف سبب التوقف في js/app.js:\n' + err.message); }
+        const lines = code.split('\n');
+        let acc = '';
+        for (let i = 0; i < lines.length; i++) {
+          acc += lines[i] + '\n';
+          try { new Function(acc); }
+          catch (err) {
+            if (!err.message.includes('Unexpected end of input')) {
+              alert('❌ السطر الذي فيه المشكلة هو السطر رقم: ' + (i + 1) + '\n\nالنص:\n' + lines[i]);
+              break;
+            }
+          }
+        }
       });
     </script>
-</body>
-</html>
-
 </body>
 </html>
