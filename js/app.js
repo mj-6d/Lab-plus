@@ -475,3 +475,147 @@ openFeature = function(name) {
         prevOpenFeature(name);
     }
 };
+// 4. نظام الإدارة المالية والمصاريف وحسابات الأطباء
+let expenses = JSON.parse(localStorage.getItem('labplus_expenses') || '[]');
+let doctors = JSON.parse(localStorage.getItem('labplus_doctors') || JSON.stringify([
+    { id: 1, name: 'د. أحمد محمد', specialty: 'باطنية وقلبية', percent: 15, patientsCount: 0 }
+]));
+
+function injectFinanceModal() {
+    if (document.getElementById('finance-modal')) return;
+    const html = `
+    <div id="finance-modal" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-3 overflow-y-auto">
+        <div class="bg-white rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden my-auto">
+            <div style="background:#6b42c6" class="text-white px-6 py-4 flex items-center justify-between">
+                <h3 class="font-bold text-lg">الإدارة المالية والمصاريف | Lab+</h3>
+                <button onclick="closeModal('finance-modal')" class="text-white text-xl font-bold">&times;</button>
+            </div>
+            <div class="p-5 space-y-4 max-h-[80vh] overflow-y-auto">
+                <div class="grid grid-cols-3 gap-2 text-center">
+                    <div class="bg-emerald-50 p-3 rounded-xl border border-emerald-200">
+                        <p class="text-[11px] text-slate-500 font-bold">إيرادات اليوم</p>
+                        <p id="fin-rev" class="font-extrabold text-sm text-emerald-700 mt-1">0 د.ع</p>
+                    </div>
+                    <div class="bg-red-50 p-3 rounded-xl border border-red-200">
+                        <p class="text-[11px] text-slate-500 font-bold">مصاريف اليوم</p>
+                        <p id="fin-exp" class="font-extrabold text-sm text-red-600 mt-1">0 د.ع</p>
+                    </div>
+                    <div class="bg-blue-50 p-3 rounded-xl border border-blue-200">
+                        <p class="text-[11px] text-slate-500 font-bold">صافي الربح</p>
+                        <p id="fin-net" class="font-extrabold text-sm text-blue-700 mt-1">0 د.ع</p>
+                    </div>
+                </div>
+
+                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2">
+                    <p class="text-xs font-bold text-slate-700">تسجيل مصروف جديد:</p>
+                    <div class="flex flex-wrap gap-2">
+                        <input id="exp-title" type="text" placeholder="بيان المصروف (مثل: شراء كواشف، كهرباء)..." class="flex-1 border border-slate-300 rounded-lg px-3 py-2 text-xs">
+                        <input id="exp-amount" type="number" placeholder="المبلغ (د.ع)" class="w-32 border border-slate-300 rounded-lg px-3 py-2 text-xs">
+                        <button onclick="addExpense()" class="bg-[#6b42c6] text-white font-bold px-4 py-2 rounded-lg text-xs">+ إضافة</button>
+                    </div>
+                </div>
+
+                <div id="exp-list" class="space-y-2 max-h-48 overflow-y-auto"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="doctors-modal" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-3 overflow-y-auto">
+        <div class="bg-white rounded-2xl w-full max-w-xl shadow-2xl overflow-hidden my-auto">
+            <div style="background:#86c1e8" class="text-slate-900 px-6 py-4 flex items-center justify-between">
+                <h3 class="font-bold text-lg">حسابات الأطباء المحيلين | Lab+</h3>
+                <button onclick="closeModal('doctors-modal')" class="text-slate-800 text-xl font-bold">&times;</button>
+            </div>
+            <div class="p-5 space-y-4 max-h-[80vh] overflow-y-auto">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                    <input id="doc-name" type="text" placeholder="اسم الطبيب *" class="border border-slate-300 rounded-lg px-3 py-2 text-xs">
+                    <input id="doc-spec" type="text" placeholder="التخصص" class="border border-slate-300 rounded-lg px-3 py-2 text-xs">
+                    <div class="flex gap-1">
+                        <input id="doc-pct" type="number" placeholder="النسبة %" class="w-20 border border-slate-300 rounded-lg px-2 py-2 text-xs">
+                        <button onclick="addDoctor()" class="flex-1 bg-teal-600 text-white font-bold rounded-lg text-xs">+ حفظ</button>
+                    </div>
+                </div>
+                <div id="doc-list" class="space-y-2"></div>
+            </div>
+        </div>
+    </div>`;
+    document.body.insertAdjacentHTML('beforeend', html);
+}
+function openFinanceScreen() {
+    injectFinanceModal();
+    renderFinanceData();
+    document.getElementById('finance-modal').classList.remove('hidden');
+}
+
+function renderFinanceData() {
+    const today = new Date().toISOString().split('T')[0];
+    const rev = visits.filter(v => v.date === today).reduce((s, v) => s + v.finalTotal, 0);
+    const exp = expenses.filter(e => e.date === today).reduce((s, e) => s + e.amount, 0);
+    const net = rev - exp;
+
+    document.getElementById('fin-rev').textContent = rev.toLocaleString() + ' د.ع';
+    document.getElementById('fin-exp').textContent = exp.toLocaleString() + ' د.ع';
+    document.getElementById('fin-net').textContent = net.toLocaleString() + ' د.ع';
+
+    document.getElementById('exp-list').innerHTML = expenses.length === 0
+        ? '<p class="text-center text-xs text-slate-400 py-3">لا توجد مصاريف مسجلة حتى الآن.</p>'
+        : expenses.map(e => `<div class="p-2.5 bg-white border border-slate-200 rounded-xl flex justify-between items-center text-xs">
+            <div><p class="font-bold text-slate-800">${e.title}</p><p class="text-slate-400 text-[10px]">${e.date}</p></div>
+            <span class="font-extrabold text-red-600">-${e.amount.toLocaleString()} د.ع</span>
+        </div>`).join('');
+}
+
+function addExpense() {
+    const title = document.getElementById('exp-title').value.trim();
+    const amount = Number(document.getElementById('exp-amount').value);
+    if (!title || !amount) { alert('يرجى إدخال بيان المصروف والمبلغ.'); return; }
+    expenses.unshift({ id: Date.now(), title, amount, date: new Date().toISOString().split('T')[0] });
+    localStorage.setItem('labplus_expenses', JSON.stringify(expenses));
+    document.getElementById('exp-title').value = '';
+    document.getElementById('exp-amount').value = '';
+    renderFinanceData();
+}
+
+function openDoctorsScreen() {
+    injectFinanceModal();
+    renderDoctorsList();
+    document.getElementById('doctors-modal').classList.remove('hidden');
+}
+
+function renderDoctorsList() {
+    document.getElementById('doc-list').innerHTML = doctors.map(d => `
+        <div class="p-3 bg-white border border-slate-200 rounded-xl flex justify-between items-center text-xs">
+            <div>
+                <p class="font-bold text-slate-800 text-sm">${d.name}</p>
+                <p class="text-slate-500">${d.specialty || 'عام'} | نسبة التحويل: <strong>${d.percent}%</strong></p>
+            </div>
+            <span class="bg-blue-50 text-blue-700 font-bold px-2.5 py-1 rounded-lg">حساب نشط</span>
+        </div>`).join('');
+}
+
+function addDoctor() {
+    const name = document.getElementById('doc-name').value.trim();
+    if (!name) { alert('يرجى إدخال اسم الطبيب.'); return; }
+    doctors.unshift({
+        id: Date.now(),
+        name,
+        specialty: document.getElementById('doc-spec').value.trim(),
+        percent: Number(document.getElementById('doc-pct').value || 0)
+    });
+    localStorage.setItem('labplus_doctors', JSON.stringify(doctors));
+    document.getElementById('doc-name').value = '';
+    document.getElementById('doc-spec').value = '';
+    document.getElementById('doc-pct').value = '';
+    renderDoctorsList();
+}
+
+const finPrevOpenFeature = openFeature;
+openFeature = function(name) {
+    if (name.includes('المصاريف') || name.includes('المالية')) {
+        openFinanceScreen();
+    } else if (name.includes('الأطباء')) {
+        openDoctorsScreen();
+    } else {
+        finPrevOpenFeature(name);
+    }
+};
