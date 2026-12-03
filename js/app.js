@@ -1000,7 +1000,6 @@ loadVisitTestsForResults = function() {
         </div>`;
     }).join('');
 };
-    <script src="js/app.js?v=19" defer></script>
 function refreshCompoundSelect(selectedCode) {
     const sel = document.getElementById('cb-select-group');
     const compoundTests = labTests.filter(t => compoundPanels[t.code]);
