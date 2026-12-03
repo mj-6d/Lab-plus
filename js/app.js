@@ -798,24 +798,7 @@ function announcePatient() {
     alert(`🔊 نداء صوتي:\n${text}`);
 }
 // 8. نظام المناداة اليدوية للمرضى المكتملة نتائجهم بأقرب صوت بشري
-function speakNaturalArabic(patientName) {
-    if (!patientName) return;
-    const text = `${patientName} ،، يُرجى الحُضورُ لاستلامِ النَّتيجة`;
-    if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(text);
-        const voices = window.speechSynthesis.getVoices();
-        // البحث عن أنقى صوت بشري طبيعي (Natural / Online / Google) باللغة العربية
-        const humanVoice = voices.find(v => v.lang.includes('ar') && (v.name.includes('Natural') || v.name.includes('Online')))
-                        || voices.find(v => v.lang.includes('ar') && v.name.includes('Google'))
-                        || voices.find(v => v.lang.includes('ar'));
-        if (humanVoice) utter.voice = humanVoice;
-        utter.lang = 'ar-SA';
-        utter.rate = 0.88;
-        utter.pitch = 1.02;
-        window.speechSynthesis.speak(utter);
-    }
-}
+
 
 if ('speechSynthesis' in window) {
     window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
