@@ -1,7 +1,7 @@
 window.getReportDesign = function() {
     return JSON.parse(localStorage.getItem('labplus_report_design') || JSON.stringify({
         themeColor: '#0f766e', paperSize: 'A4', labNameSize: '20', patientSize: '13',
-        doctorSize: '12', resultSize: '13', logoSize: '60', headerAlign: 'right', signAlign: 'left',
+        doctorSize: '12', resultSize: '13', logoSize: '60', headerAlign: 'right',
         subTitleEn: 'Al-Batoul Laboratory for Pathological & Hormonal Analyses',
         directorTitle: 'مدير المختبر / المحلل المختص',
         footerNote: 'يُرجى عرض النتائج على الطبيب المختص للتقييم السريري.',
@@ -46,9 +46,9 @@ window.openSettingsScreen = function() {
     const html = `
     <div id="settings-modal" class="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-3 overflow-y-auto">
         <div class="bg-white rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden my-auto">
-            <div class="bg-slate-800 text-white px-6 py-4 flex items-center justify-between">
+            <div style="background:#1e293b;color:#fff;" class="px-6 py-4 flex items-center justify-between">
                 <h3 class="font-bold text-lg">⚙️ إعدادات المختبر والورقة والسحابة</h3>
-                <button onclick="document.getElementById('settings-modal').remove()" class="text-white text-xl font-bold">&times;</button>
+                <button onclick="document.getElementById('settings-modal').remove()">&times;</button>
             </div>
             <div class="p-5 space-y-3 text-xs max-h-[80vh] overflow-y-auto">
                 <input id="fix-lab-name" type="text" value="${s.labName}" placeholder="اسم المختبر" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-bold">
@@ -88,7 +88,7 @@ window.openSettingsScreen = function() {
                             <option value="9" ${d.tableStyle==='9'?'selected':''}>9. اقتصادي للحبر</option>
                             <option value="10" ${d.tableStyle==='10'?'selected':''}>10. هندسي عريض</option>
                         </select>
-                        <button type="button" onclick="openCustomTableDesigner()" class="w-full bg-amber-600 text-white font-bold py-1.5 rounded-lg text-[11px] shadow">🎨 فتح نافذة تصميم جدول خاص</button>
+                        <button type="button" onclick="openCustomTableDesigner()" style="background:#d97706;color:#fff;" class="w-full font-bold py-1.5 rounded-lg text-[11px] shadow">🎨 فتح نافذة تصميم جدول خاص</button>
                     </div>
                     <input id="rp-sub-en" type="text" value="${d.subTitleEn}" placeholder="العنوان الفرعي بالإنجليزية" dir="ltr" class="w-full border rounded-lg px-2.5 py-1.5 bg-white">
                     <input id="rp-director" type="text" value="${d.directorTitle}" placeholder="صفة الموقع" class="w-full border rounded-lg px-2.5 py-1.5 bg-white">
@@ -107,15 +107,15 @@ window.openSettingsScreen = function() {
                         <label><input id="rp-bc" type="checkbox" ${d.showBarcode?'checked':''}> باركود</label>
                         <label><input id="rp-sig" type="checkbox" ${d.showSignature?'checked':''}> توقيع أسفل اليسار</label>
                     </div>
-                    <button type="button" onclick="previewLabReportDesign()" class="w-full bg-indigo-600 text-white font-bold py-2 rounded-lg shadow">👁️ معاينة فورية لشكل الورقة الآن</button>
+                    <button type="button" onclick="previewLabReportDesign()" style="background:#4f46e5;color:#fff;" class="w-full font-bold py-2 rounded-lg shadow">👁️ معاينة فورية لشكل الورقة الآن</button>
                     <p class="font-extrabold text-sky-900">☁️ المزامنة السحابية المركزية:</p>
                     <div class="flex gap-2">
                         <input id="fix-lab-id" type="text" value="${labId}" dir="ltr" class="flex-1 border border-sky-300 rounded-lg px-2 py-1.5 bg-white font-bold text-center">
-                        <button onclick="syncNowCloud(true)" class="bg-sky-600 text-white font-bold px-3 py-1.5 rounded-lg">رفع للسحابة</button>
-                        <button onclick="pullNowCloud()" class="bg-teal-600 text-white font-bold px-3 py-1.5 rounded-lg">جلب</button>
+                        <button onclick="syncNowCloud(true)" style="background:#0284c7;color:#fff;" class="font-bold px-3 py-1.5 rounded-lg">رفع للسحابة</button>
+                        <button onclick="pullNowCloud()" style="background:#0d9488;color:#fff;" class="font-bold px-3 py-1.5 rounded-lg">جلب</button>
                     </div>
                 </div>
-                <button onclick="saveFixSettings()" class="w-full bg-teal-600 text-white font-bold py-3 rounded-xl shadow">💾 حفظ جميع الإعدادات</button>
+                <button onclick="saveFixSettings()" style="background:#0d9488;color:#fff;" class="w-full font-bold py-3 rounded-xl shadow">💾 حفظ جميع الإعدادات</button>
             </div>
         </div>
     </div>`;
@@ -125,7 +125,7 @@ window.openCustomTableDesigner = function() {
     let modal = document.getElementById('tbl-designer-modal');
     if (modal) modal.remove();
     const c = getCustomTableCfg();
-    const html = `<div id="tbl-designer-modal" style="z-index:9999;" class="fixed inset-0 bg-slate-900/70 z-[60] flex items-center justify-center p-3 overflow-y-auto"><div class="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden my-auto"><div class="bg-indigo-700 text-white px-5 py-3.5 flex items-center justify-between"><h3 class="font-bold text-base">🎨 مصمم جدول النتائج المخصص</h3><button onclick="document.getElementById('tbl-designer-modal').remove()" class="text-white text-xl font-bold">&times;</button></div><div class="p-4 space-y-3 text-xs"><div class="grid grid-cols-2 gap-2 bg-slate-50 p-2.5 rounded-xl border"><div><label class="block text-[10px] font-bold">خلفية رأس الجدول:</label><input id="ct-th-bg" type="color" value="${c.thBg}" class="w-full h-8 rounded border"></div><div><label class="block text-[10px] font-bold">لون نص رأس الجدول:</label><input id="ct-th-col" type="color" value="${c.thColor}" class="w-full h-8 rounded border"></div></div><div class="grid grid-cols-2 gap-2 bg-slate-50 p-2.5 rounded-xl border"><div><label class="block text-[10px] font-bold">نوع الحدود:</label><select id="ct-b-style" class="w-full h-8 border rounded-lg px-2 bg-white font-bold"><option value="horizontal" ${c.borderStyle==='horizontal'?'selected':''}>أفقية فقط</option><option value="grid" ${c.borderStyle==='grid'?'selected':''}>شبكة كاملة</option><option value="dashed" ${c.borderStyle==='dashed'?'selected':''}>متقطعة</option><option value="none" ${c.borderStyle==='none'?'selected':''}>بدون حدود</option></select></div><div><label class="block text-[10px] font-bold">لون الحدود:</label><input id="ct-b-col" type="color" value="${c.borderColor}" class="w-full h-8 rounded border"></div></div><div class="grid grid-cols-3 gap-2 bg-slate-50 p-2.5 rounded-xl border"><div><label class="block text-[10px] font-bold">تظليل الصفوف:</label><input id="ct-stripe" type="color" value="${c.stripeBg}" class="w-full h-8 rounded border"></div><div><label class="block text-[10px] font-bold">خلفية النتيجة:</label><input id="ct-res-bg" type="color" value="${c.resBg}" class="w-full h-8 rounded border"></div><div><label class="block text-[10px] font-bold">خط النتيجة:</label><input id="ct-res-col" type="color" value="${c.resColor}" class="w-full h-8 rounded border"></div></div><div class="grid grid-cols-2 gap-2"><div><label class="block text-[10px] font-bold">تباعد الصفوف (px):</label><input id="ct-pad" type="number" value="${c.cellPad}" class="w-full border rounded-lg px-2 py-1.5 text-center font-bold"></div><div><label class="block text-[10px] font-bold">تدوير الزوايا (px):</label><input id="ct-rad" type="number" value="${c.radius}" class="w-full border rounded-lg px-2 py-1.5 text-center font-bold"></div></div><div class="flex gap-2"><button type="button" onclick="saveCustomTableDesign(true)" class="flex-1 bg-indigo-600 text-white font-bold py-2.5 rounded-xl">👁️ حفظ ومعاينة</button><button type="button" onclick="saveCustomTableDesign(false)" class="flex-1 bg-teal-600 text-white font-bold py-2.5 rounded-xl">💾 اعتماد</button></div></div></div></div>`;
+    const html = `<div id="tbl-designer-modal" style="z-index:9999;" class="fixed inset-0 bg-slate-900/70 flex items-center justify-center p-3 overflow-y-auto"><div class="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden my-auto"><div style="background:#3730a3;color:#fff;" class="px-5 py-3.5 flex items-center justify-between"><h3 class="font-bold text-base">🎨 مصمم جدول النتائج المخصص</h3><button onclick="document.getElementById('tbl-designer-modal').remove()">&times;</button></div><div class="p-4 space-y-3 text-xs"><div class="grid grid-cols-2 gap-2 bg-slate-50 p-2.5 rounded-xl border"><div><label class="block text-[10px] font-bold">خلفية رأس الجدول:</label><input id="ct-th-bg" type="color" value="${c.thBg}" class="w-full h-8 rounded border"></div><div><label class="block text-[10px] font-bold">لون نص رأس الجدول:</label><input id="ct-th-col" type="color" value="${c.thColor}" class="w-full h-8 rounded border"></div></div><div class="grid grid-cols-2 gap-2 bg-slate-50 p-2.5 rounded-xl border"><div><label class="block text-[10px] font-bold">نوع الحدود:</label><select id="ct-b-style" class="w-full h-8 border rounded-lg px-2 bg-white font-bold"><option value="horizontal" ${c.borderStyle==='horizontal'?'selected':''}>أفقية فقط</option><option value="grid" ${c.borderStyle==='grid'?'selected':''}>شبكة كاملة</option><option value="dashed" ${c.borderStyle==='dashed'?'selected':''}>متقطعة</option><option value="none" ${c.borderStyle==='none'?'selected':''}>بدون حدود</option></select></div><div><label class="block text-[10px] font-bold">لون الحدود:</label><input id="ct-b-col" type="color" value="${c.borderColor}" class="w-full h-8 rounded border"></div></div><div class="grid grid-cols-3 gap-2 bg-slate-50 p-2.5 rounded-xl border"><div><label class="block text-[10px] font-bold">تظليل الصفوف:</label><input id="ct-stripe" type="color" value="${c.stripeBg}" class="w-full h-8 rounded border"></div><div><label class="block text-[10px] font-bold">خلفية النتيجة:</label><input id="ct-res-bg" type="color" value="${c.resBg}" class="w-full h-8 rounded border"></div><div><label class="block text-[10px] font-bold">خط النتيجة:</label><input id="ct-res-col" type="color" value="${c.resColor}" class="w-full h-8 rounded border"></div></div><div class="grid grid-cols-2 gap-2"><div><label class="block text-[10px] font-bold">تباعد الصفوف (px):</label><input id="ct-pad" type="number" value="${c.cellPad}" class="w-full border rounded-lg px-2 py-1.5 text-center font-bold"></div><div><label class="block text-[10px] font-bold">تدوير الزوايا (px):</label><input id="ct-rad" type="number" value="${c.radius}" class="w-full border rounded-lg px-2 py-1.5 text-center font-bold"></div></div><div class="flex gap-2"><button type="button" onclick="saveCustomTableDesign(true)" style="background:#4f46e5;color:#fff;" class="flex-1 font-bold py-2.5 rounded-xl">👁️ حفظ ومعاينة</button><button type="button" onclick="saveCustomTableDesign(false)" style="background:#0d9488;color:#fff;" class="flex-1 font-bold py-2.5 rounded-xl">💾 اعتماد</button></div></div></div></div>`;
     document.body.insertAdjacentHTML('beforeend', html);
 };
 
@@ -264,7 +264,7 @@ window.openAppointmentsDirect = function() {
     let modal = document.getElementById('appt-modal');
     if (modal) modal.remove();
     const appts = JSON.parse(localStorage.getItem('labplus_appointments') || '[]');
-    const html = `<div id="appt-modal" class="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-3 overflow-y-auto"><div class="bg-white rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden my-auto"><div style="background:#16877c" class="text-white px-6 py-4 flex items-center justify-between"><h3 class="font-bold text-lg">📅 المواعيد والسحب المنزلي</h3><button onclick="document.getElementById('appt-modal').remove()" class="text-white text-xl font-bold">&times;</button></div><div class="p-5 space-y-3 text-xs"><div class="grid grid-cols-1 sm:grid-cols-2 gap-2 bg-slate-50 p-3 rounded-xl border"><input id="f-apt-name" type="text" placeholder="اسم المراجع *" class="border rounded-lg px-3 py-2"><input id="f-apt-phone" type="tel" placeholder="الهاتف" class="border rounded-lg px-3 py-2"><input id="f-apt-date" type="date" class="border rounded-lg px-3 py-2"><input id="f-apt-note" type="text" placeholder="ملاحظة" class="border rounded-lg px-3 py-2"><button onclick="saveFixAppt()" class="bg-teal-600 text-white font-bold py-2 rounded-lg sm:col-span-2">+ حفظ الموعد</button></div><div class="space-y-2 max-h-56 overflow-y-auto">${appts.length === 0 ? '<p class="text-center text-slate-400 py-3">لا توجد مواعيد حالياً.</p>' : appts.map((a, i) => `<div class="p-2.5 bg-white border rounded-xl flex justify-between items-center"><div><p class="font-bold">${a.name} (${a.phone || '-'})</p><p class="text-slate-500">${a.date} | ${a.note}</p></div><button onclick="deleteFixAppt(${i})" class="text-red-500 font-bold">حذف</button></div>`).join('')}</div></div></div></div>`;
+    const html = `<div id="appt-modal" class="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-3 overflow-y-auto"><div class="bg-white rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden my-auto"><div style="background:#16877c;color:#fff;" class="px-6 py-4 flex items-center justify-between"><h3 class="font-bold text-lg">📅 المواعيد والسحب المنزلي</h3><button onclick="document.getElementById('appt-modal').remove()">&times;</button></div><div class="p-5 space-y-3 text-xs"><div class="grid grid-cols-1 sm:grid-cols-2 gap-2 bg-slate-50 p-3 rounded-xl border"><input id="f-apt-name" type="text" placeholder="اسم المراجع *" class="border rounded-lg px-3 py-2"><input id="f-apt-phone" type="tel" placeholder="الهاتف" class="border rounded-lg px-3 py-2"><input id="f-apt-date" type="date" class="border rounded-lg px-3 py-2"><input id="f-apt-note" type="text" placeholder="ملاحظة" class="border rounded-lg px-3 py-2"><button onclick="saveFixAppt()" style="background:#0d9488;color:#fff;" class="font-bold py-2 rounded-lg sm:col-span-2">+ حفظ الموعد</button></div><div class="space-y-2 max-h-56 overflow-y-auto">${appts.length === 0 ? '<p class="text-center text-slate-400 py-3">لا توجد مواعيد حالياً.</p>' : appts.map((a, i) => `<div class="p-2.5 bg-white border rounded-xl flex justify-between items-center"><div><p class="font-bold">${a.name} (${a.phone || '-'})</p><p class="text-slate-500">${a.date} | ${a.note}</p></div><button onclick="deleteFixAppt(${i})" class="text-red-500 font-bold">حذف</button></div>`).join('')}</div></div></div></div>`;
     document.body.insertAdjacentHTML('beforeend', html);
 };
 
@@ -284,282 +284,63 @@ window.deleteFixAppt = function(i) {
     localStorage.setItem('labplus_appointments', JSON.stringify(appts));
     openAppointmentsDirect();
 };
-// 6. تكبير شريط العنوان في جميع النوافذ وتصميم زر الإغلاق (×) بالأسود داخل مستطيل أحمر
-(function styleAllModalsUniformly() {
-    const style = document.createElement('style');
-    style.textContent = `
-        /* تكبير شريط العنوان في جميع النوافذ المنبثقة بالبرنامج */
-        [id$="-modal"] > div > div:first-child {
-            padding: 16px 20px !important;
-            min-height: 60px !important;
-            display: flex !important;
-            align-items: center !important;
-            justify-content: space-between !important;
-        }
-        [id$="-modal"] > div > div:first-child h3 {
-            font-size: 17px !important;
-            font-weight: 800 !important;
-        }
 
-        /* ضمان وضوح خلفيات النوافذ والأزرار */
-        #settings-modal > div > div:first-child { background: #1e293b !important; color: #ffffff !important; }
-        #tbl-designer-modal > div > div:first-child { background: #3730a3 !important; color: #ffffff !important; }
-        #appt-modal > div > div:first-child { background: #0f766e !important; color: #ffffff !important; }
-        #settings-modal button.bg-indigo-600, #tbl-designer-modal button.bg-indigo-600 { background: #4f46e5 !important; color: #ffffff !important; }
-        #settings-modal button.bg-amber-600 { background: #d97706 !important; color: #ffffff !important; }
-        #settings-modal button.bg-sky-600 { background: #0284c7 !important; color: #ffffff !important; }
-        #settings-modal button.bg-teal-600, #tbl-designer-modal button.bg-teal-600, #appt-modal button.bg-teal-600 { background: #0d9488 !important; color: #ffffff !important; }
-
-        /* زر الإغلاق (×) باللون الأسود العريض داخل مستطيل أحمر في جميع النوافذ */
-        [id$="-modal"] > div > div:first-child button {
-            background: #ef4444 !important;
-            color: #000000 !important;
-            width: 42px !important;
-            height: 34px !important;
-            border-radius: 8px !important;
-            font-size: 24px !important;
-            font-weight: 900 !important;
-            line-height: 1 !important;
-            display: flex !important;
-            align-items: center !important;
-            justify-content: center !important;
-            cursor: pointer !important;
-            border: 1.5px solid #991b1b !important;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.25) !important;
-            padding: 0 !important;
-        }
-        [id$="-modal"] > div > div:first-child button:hover {
-            background: #dc2626 !important;
-        }
-    `;
-    document.head.appendChild(style);
-})();
-
-// 7. تفعيل شريط البحث العلوي + وضع أيقونة المكبر في الجانب الأيسر
-(function setupTopSearchBar() {
-    function run() {
-        const input = document.querySelector('header input');
-        if (!input || document.getElementById('top-search-results')) return;
-
-        // إعادة تنسيق حاوية البحث لوضع المكبر في الجانب الأيسر داخل الحقل
-        const wrap = input.parentElement;
-        wrap.style.cssText = 'position:relative;display:flex;align-items:center;width:100%;';
-        input.style.cssText = 'width:100%;padding:8px 14px 8px 38px;border:1px solid #cbd5e1;border-radius:12px;background:#f8fafc;font-size:13px;outline:none;';
-
-        // إخفاء أيقونة المكبر القديمة إن وجدت وإضافة أيقونة مكبر أنيقة في اليسار
-        wrap.querySelectorAll('i, svg, span').forEach(el => el.style.display = 'none');
-        const glass = document.createElement('span');
-        glass.innerHTML = '🔍';
-        glass.style.cssText = 'position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:15px;pointer-events:none;opacity:0.7;';
-        wrap.appendChild(glass);
-
-        // إنشاء قائمة النتائج المنسدلة
-        const dropdown = document.createElement('div');
-        dropdown.id = 'top-search-results';
-        dropdown.style.cssText = 'position:absolute;top:110%;right:0;left:0;background:#ffffff;border:1px solid #94a3b8;border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,0.2);z-index:99999;max-height:320px;overflow-y:auto;display:none;padding:6px;';
-        wrap.appendChild(dropdown);
-
-        const doFilter = () => {
-            const q = input.value.trim().toLowerCase();
-            if (!q) { dropdown.style.display = 'none'; return; }
-
-            // قراءة المرضى من الذاكرة أو المتغير العام
-            let list = [];
-            try { list = JSON.parse(localStorage.getItem('labplus_visits') || '[]'); } catch(e) {}
-            if ((!list || list.length === 0) && typeof visits !== 'undefined') list = visits;
-
-            const matches = list.filter(v =>
-                (v.name || '').toLowerCase().includes(q) ||
-                (v.barcode || '').toLowerCase().includes(q) ||
-                (v.phone || '').includes(q)
-            );
-
-            if (matches.length === 0) {
-                dropdown.innerHTML = '<p style="text-align:center;color:#64748b;padding:12px;font-size:12px;margin:0;">لا يوجد مريض مطابق لهذا الاسم أو الباركود.</p>';
-            } else {
-                dropdown.innerHTML = matches.map(v => `
-                    <div style="padding:9px 10px;border-bottom:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;">
-                        <div>
-                            <div style="font-weight:bold;color:#0f172a;">${v.name} <span style="color:#64748b;font-weight:normal;">(${v.age || '-'} سنة)</span></div>
-                            <div style="font-size:11px;color:#0f766e;">${v.barcode || ''} | ${v.date || ''}</div>
-                        </div>
-                        <div style="display:flex;gap:5px;">
-                            <button type="button" onclick="const found=(JSON.parse(localStorage.getItem('labplus_visits')||'[]')).find(x=>x.id===${v.id});if(found)printCustomLabReport(found);document.getElementById('top-search-results').style.display='none';" style="background:#0d9488;color:#fff;border:none;padding:6px 10px;border-radius:7px;font-weight:bold;cursor:pointer;">📄 التقرير</button>
-                            <button type="button" onclick="if(typeof printPatientReceipt==='function')printPatientReceipt(${v.id});document.getElementById('top-search-results').style.display='none';" style="background:#334155;color:#fff;border:none;padding:6px 8px;border-radius:7px;font-weight:bold;cursor:pointer;">🧾 وصل</button>
-                        </div>
-                    </div>
-                `).join('');
-            }
-            dropdown.style.display = 'block';
-        };
-
-        input.addEventListener('input', doFilter);
-        input.addEventListener('keyup', doFilter);
-        input.addEventListener('focus', doFilter);
-
-        document.addEventListener('click', (e) => {
-            if (!wrap.contains(e.target)) dropdown.style.display = 'none';
-        });
-    }
-
-    setTimeout(run, 300);
-})();
-
-// 9. نظام مؤقتات التحاليل المتعددة والمخصصة (Multi Custom Timers)
 window.labActiveTimers = JSON.parse(localStorage.getItem('labplus_active_timers') || '[]');
-
-window.saveTimersState = function() {
-    localStorage.setItem('labplus_active_timers', JSON.stringify(window.labActiveTimers));
-};
-
 window.openLabTimerDirect = function() {
     let modal = document.getElementById('timer-modal');
     if (modal) modal.remove();
-
-    const html = `
-    <div id="timer-modal" class="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-3 overflow-y-auto">
-        <div class="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden my-auto">
-            <div style="background:#eab308;color:#0f172a;" class="px-6 py-4 flex items-center justify-between">
-                <h3 class="font-bold text-lg">⏱️ مؤقتات التحاليل المخصصة | Lab+</h3>
-                <button onclick="document.getElementById('timer-modal').remove()">&times;</button>
-            </div>
-            <div class="p-5 space-y-3 text-xs">
-                <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2.5">
-                    <div>
-                        <label class="block text-[11px] font-bold text-slate-700 mb-1">اسم المؤقت / التحليل / رقم العينة:</label>
-                        <input id="tm-label" type="text" placeholder="مثال: ESR عينة 12 أو حضانة بكتيريا..." class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white font-bold">
-                    </div>
-
-                    <div>
-                        <span class="block text-[10px] font-bold text-slate-500 mb-1">أوقات سريعة جاهزة:</span>
-                        <div class="grid grid-cols-4 gap-1.5">
-                            <button type="button" onclick="addLabTimerSeconds(300)" style="background:#d97706;color:#fff;" class="font-bold py-1.5 rounded-lg">5 د</button>
-                            <button type="button" onclick="addLabTimerSeconds(600)" style="background:#d97706;color:#fff;" class="font-bold py-1.5 rounded-lg">10 د</button>
-                            <button type="button" onclick="addLabTimerSeconds(900)" style="background:#d97706;color:#fff;" class="font-bold py-1.5 rounded-lg">15 د</button>
-                            <button type="button" onclick="addLabTimerSeconds(3600)" style="background:#d97706;color:#fff;" class="font-bold py-1.5 rounded-lg">60 د</button>
-                        </div>
-                    </div>
-
-                    <div class="bg-white p-2.5 rounded-lg border border-slate-200 space-y-2">
-                        <span class="block text-[11px] font-extrabold text-teal-800">🎛️ ضبط مؤقت مخصص (ساعة : دقيقة : ثانية):</span>
-                        <div class="grid grid-cols-3 gap-2 text-center">
-                            <div>
-                                <span class="block text-[10px] text-slate-500">ساعات</span>
-                                <input id="tm-hrs" type="number" min="0" max="48" value="0" class="w-full border border-slate-300 rounded-lg py-1.5 text-center font-bold text-sm">
-                            </div>
-                            <div>
-                                <span class="block text-[10px] text-slate-500">دقائق</span>
-                                <input id="tm-mins" type="number" min="0" max="59" value="5" class="w-full border border-slate-300 rounded-lg py-1.5 text-center font-bold text-sm">
-                            </div>
-                            <div>
-                                <span class="block text-[10px] text-slate-500">ثوانٍ</span>
-                                <input id="tm-secs" type="number" min="0" max="59" value="0" class="w-full border border-slate-300 rounded-lg py-1.5 text-center font-bold text-sm">
-                            </div>
-                        </div>
-                        <button type="button" onclick="addCustomLabTimer()" style="background:#0d9488;color:#ffffff;" class="w-full font-bold py-2.5 rounded-xl shadow text-xs">+ إضافة وتشغيل المؤقت المسمّى</button>
-                    </div>
-                </div>
-
-                <div class="flex items-center justify-between pt-1">
-                    <span class="font-extrabold text-slate-700">المؤقتات النشطة حالياً (<span id="tm-count">0</span>):</span>
-                    <button type="button" onclick="window.labActiveTimers=[];saveTimersState();renderLabTimersUI();" class="text-red-600 font-bold text-[11px]">مسح الكل</button>
-                </div>
-                <div id="tm-list" class="space-y-2 max-h-56 overflow-y-auto"></div>
-            </div>
-        </div>
-    </div>`;
+    const html = `<div id="timer-modal" class="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-3 overflow-y-auto"><div class="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden my-auto"><div style="background:#eab308;color:#0f172a;" class="px-6 py-4 flex items-center justify-between"><h3 class="font-bold text-lg">⏱️ مؤقتات التحاليل المخصصة</h3><button onclick="document.getElementById('timer-modal').remove()">&times;</button></div><div class="p-5 space-y-3 text-xs"><div class="bg-slate-50 p-3 rounded-xl border space-y-2"><input id="tm-label" type="text" placeholder="اسم المؤقت أو العينة" class="w-full border rounded-lg px-3 py-2 bg-white font-bold"><div class="grid grid-cols-3 gap-2 text-center"><div><span class="block text-[10px]">ساعات</span><input id="tm-hrs" type="number" value="0" class="w-full border rounded-lg py-1.5 text-center font-bold"></div><div><span class="block text-[10px]">دقائق</span><input id="tm-mins" type="number" value="5" class="w-full border rounded-lg py-1.5 text-center font-bold"></div><div><span class="block text-[10px]">ثوانٍ</span><input id="tm-secs" type="number" value="0" class="w-full border rounded-lg py-1.5 text-center font-bold"></div></div><button type="button" onclick="addCustomLabTimer()" style="background:#0d9488;color:#fff;" class="w-full font-bold py-2.5 rounded-xl">+ تشغيل المؤقت</button></div><div id="tm-list" class="space-y-2 max-h-52 overflow-y-auto"></div></div></div></div>`;
     document.body.insertAdjacentHTML('beforeend', html);
     renderLabTimersUI();
 };
 
 window.addCustomLabTimer = function() {
-    const h = Number(document.getElementById('tm-hrs')?.value || 0);
-    const m = Number(document.getElementById('tm-mins')?.value || 0);
-    const s = Number(document.getElementById('tm-secs')?.value || 0);
-    const totalSec = (h * 3600) + (m * 60) + s;
-    if (totalSec <= 0) { alert('يرجى تحديد وقت أكبر من صفر (ساعة أو دقيقة أو ثانية).'); return; }
-    addLabTimerSeconds(totalSec);
-};
-
-window.addLabTimerSeconds = function(totalSec) {
-    const rawLabel = document.getElementById('tm-label')?.value.trim();
-    const label = rawLabel || ('مؤقت رقم #' + (window.labActiveTimers.length + 1));
-    window.labActiveTimers.unshift({
-        id: Date.now() + Math.random(),
-        label: label,
-        endAt: Date.now() + (totalSec * 1000),
-        alerted: false
-    });
-    saveTimersState();
+    const totalSec = (Number(document.getElementById('tm-hrs')?.value||0)*3600) + (Number(document.getElementById('tm-mins')?.value||0)*60) + Number(document.getElementById('tm-secs')?.value||0);
+    if (totalSec <= 0) { alert('حدد وقتاً أكبر من صفر.'); return; }
+    const label = document.getElementById('tm-label')?.value.trim() || ('مؤقت #' + (window.labActiveTimers.length + 1));
+    window.labActiveTimers.unshift({ id: Date.now(), label, endAt: Date.now() + totalSec*1000, alerted: false });
+    localStorage.setItem('labplus_active_timers', JSON.stringify(window.labActiveTimers));
     if (document.getElementById('tm-label')) document.getElementById('tm-label').value = '';
     renderLabTimersUI();
 };
 
 window.renderLabTimersUI = function() {
     const box = document.getElementById('tm-list');
-    const cnt = document.getElementById('tm-count');
-    if (cnt) cnt.textContent = window.labActiveTimers.length;
     if (!box) return;
-
-    if (window.labActiveTimers.length === 0) {
-        box.innerHTML = '<p class="text-center text-slate-400 py-4 bg-slate-50 rounded-xl">لا توجد مؤقتات نشطة. اكتب اسم التحليل واضبط الوقت أعلاه لإضافة مؤقت.</p>';
-        return;
-    }
-
-    box.innerHTML = window.labActiveTimers.map((t, idx) => {
+    box.innerHTML = window.labActiveTimers.length === 0 ? '<p class="text-center text-slate-400 py-3">لا توجد مؤقتات نشطة.</p>' : window.labActiveTimers.map((t, idx) => {
         const rem = Math.max(0, Math.floor((t.endAt - Date.now()) / 1000));
-        const hrs = Math.floor(rem / 3600);
-        const mins = String(Math.floor((rem % 3600) / 60)).padStart(2, '0');
-        const secs = String(rem % 60).padStart(2, '0');
-        const timeStr = hrs > 0 ? `${String(hrs).padStart(2, '0')}:${mins}:${secs}` : `${mins}:${secs}`;
-        const done = rem === 0;
-
-        return `
-        <div class="p-3 rounded-xl border ${done ? 'bg-red-50 border-red-400 animate-pulse' : 'bg-white border-slate-200 shadow-sm'} flex items-center justify-between gap-2">
-            <div>
-                <p class="font-extrabold text-slate-800 text-xs">${t.label}</p>
-                <p class="font-extrabold text-lg ${done ? 'text-red-600' : 'text-teal-700'} mt-0.5" dir="ltr">${done ? '🔔 انتهى الوقت!' : timeStr}</p>
-            </div>
-            <button type="button" onclick="window.labActiveTimers.splice(${idx},1);saveTimersState();renderLabTimersUI();" style="background:#e2e8f0;color:#1e293b;" class="font-bold px-3 py-1.5 rounded-lg text-xs">حذف</button>
-        </div>`;
+        const m = String(Math.floor(rem / 60)).padStart(2, '0'), s = String(rem % 60).padStart(2, '0');
+        return `<div class="p-2.5 rounded-xl border ${rem===0?'bg-red-50 border-red-400':'bg-white'} flex justify-between items-center"><div><p class="font-bold">${t.label}</p><p class="font-extrabold text-base ${rem===0?'text-red-600':'text-teal-700'}" dir="ltr">${rem===0?'🔔 انتهى الوقت!':m+':'+s}</p></div><button onclick="window.labActiveTimers.splice(${idx},1);localStorage.setItem('labplus_active_timers',JSON.stringify(window.labActiveTimers));renderLabTimersUI();" class="bg-slate-200 px-2.5 py-1 rounded-lg font-bold">حذف</button></div>`;
     }).join('');
 };
 
 setInterval(() => {
-    let changed = false;
     window.labActiveTimers.forEach(t => {
         if (!t.alerted && Date.now() >= t.endAt) {
             t.alerted = true;
-            changed = true;
-            saveTimersState();
-            try {
-                const ctx = new (window.AudioContext || window.webkitAudioContext)();
-                const osc = ctx.createOscillator();
-                osc.type = 'sine';
-                osc.frequency.setValueAtTime(880, ctx.currentTime);
-                osc.connect(ctx.destination);
-                osc.start();
-                osc.stop(ctx.currentTime + 0.7);
-            } catch (e) {}
-            alert('🔔 تنبيه المختبر: انتهى وقت المؤقت الخاص بـ (' + t.label + ')!');
+            localStorage.setItem('labplus_active_timers', JSON.stringify(window.labActiveTimers));
+            alert('🔔 انتهى وقت المؤقت: ' + t.label);
         }
     });
-    if (document.getElementById('tm-list') && (window.labActiveTimers.length > 0 || changed)) {
-        renderLabTimersUI();
-    }
+    if (document.getElementById('tm-list')) renderLabTimersUI();
 }, 1000);
 
-setTimeout(() => {
-    document.querySelectorAll('button, a').forEach(el => {
-        if ((el.textContent || '').includes('مؤقت')) {
-            el.removeAttribute('onclick');
-            el.addEventListener('click', (e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                openLabTimerDirect();
-            });
-        }
-    });
-}, 400);
+(function initFixCleanUI() {
+    const st = document.createElement('style');
+    st.textContent = `
+        [id$="-modal"] > div > div:first-child { padding: 16px 20px !important; min-height: 60px !important; display: flex !important; align-items: center !important; justify-content: space-between !important; }
+        [id$="-modal"] > div > div:first-child button { background: #ef4444 !important; color: #000000 !important; width: 42px !important; height: 34px !important; border-radius: 8px !important; font-size: 24px !important; font-weight: 900 !important; border: 1.5px solid #991b1b !important; cursor: pointer !important; display: flex !important; align-items: center !important; justify-content: center !important; padding: 0 !important; }
+    `;
+    document.head.appendChild(st);
 
-};
+    setInterval(() => {
+        document.querySelectorAll('button, a').forEach(el => {
+            if (el.dataset.fixBound) return;
+            const txt = (el.textContent || '').trim();
+            if (txt.includes('الإعدادات')) { el.dataset.fixBound = '1'; el.setAttribute('onclick', 'openSettingsScreen(); return false;'); }
+            else if (txt.includes('المواعيد')) { el.dataset.fixBound = '1'; el.setAttribute('onclick', 'openAppointmentsDirect(); return false;'); }
+            else if (txt.includes('مؤقت')) { el.dataset.fixBound = '1'; el.setAttribute('onclick', 'openLabTimerDirect(); return false;'); }
+            else if (txt.includes('باركود') && typeof openBarcodeModal === 'function') { el.dataset.fixBound = '1'; el.setAttribute('onclick', 'openBarcodeModal(); return false;'); }
+        });
+    }, 500);
+})();
