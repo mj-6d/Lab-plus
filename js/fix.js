@@ -323,3 +323,59 @@ window.deleteFixAppt = function(i) {
     `;
     document.head.appendChild(style);
 })();
+// 7. تفعيل شريط البحث العلوي للبحث الفوري عن المرضى والباركود
+(function enableTopPatientSearch() {
+    function initSearch() {
+        const searchInput = document.querySelector('input[placeholder*="ابحث"]');
+        if (!searchInput || document.getElementById('top-search-results')) return;
+
+        // جعل حاوية شريط البحث نسبية لعرض النتائج تحتها مباشرة
+        const parent = searchInput.parentElement;
+        parent.style.position = 'relative';
+
+        const dropdown = document.createElement('div');
+        dropdown.id = 'top-search-results';
+        dropdown.style.cssText = 'position:absolute;top:105%;right:0;left:0;background:#ffffff;border:1px solid #cbd5e1;border-radius:12px;box-shadow:0 10px 25px rgba(0,0,0,0.15);z-index:9999;max-height:300px;overflow-y:auto;display:none;padding:6px;';
+        parent.appendChild(dropdown);
+
+        searchInput.addEventListener('input', function() {
+            const q = this.value.trim().toLowerCase();
+            if (!q) {
+                dropdown.style.display = 'none';
+                return;
+            }
+            const allVisits = JSON.parse(localStorage.getItem('labplus_visits') || '[]');
+            const matches = allVisits.filter(v =>
+                (v.name || '').toLowerCase().includes(q) ||
+                (v.barcode || '').toLowerCase().includes(q) ||
+                (v.phone || '').includes(q)
+            );
+
+            if (matches.length === 0) {
+                dropdown.innerHTML = '<p style="text-align:center;color:#64748b;padding:12px;font-size:12px;margin:0;">لا يوجد مريض مطابق لهذا الاسم أو الباركود.</p>';
+            } else {
+                dropdown.innerHTML = matches.map(v => `
+                    <div style="padding:8px 10px;border-bottom:1px solid #f1f5f9;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;">
+                        <div>
+                            <div style="font-weight:bold;color:#0f172a;">${v.name} <span style="color:#64748b;font-weight:normal;">(${v.age} سنة)</span></div>
+                            <div style="font-size:11px;color:#0f766e;">${v.barcode} | ${v.date}</div>
+                        </div>
+                        <div style="display:flex;gap:5px;">
+                            <button type="button" onclick="printCustomLabReport(JSON.parse(localStorage.getItem('labplus_visits')||'[]').find(x=>x.id===${v.id}));document.getElementById('top-search-results').style.display='none';" style="background:#0d9488;color:#fff;border:none;padding:5px 10px;border-radius:6px;font-weight:bold;cursor:pointer;">📄 التقرير</button>
+                            <button type="button" onclick="if(typeof printPatientReceipt==='function')printPatientReceipt(${v.id});document.getElementById('top-search-results').style.display='none';" style="background:#334155;color:#fff;border:none;padding:5px 8px;border-radius:6px;font-weight:bold;cursor:pointer;">🧾 وصل</button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+            dropdown.style.display = 'block';
+        });
+
+        // إغلاق القائمة عند الضغط خارجها
+        document.addEventListener('click', function(e) {
+            if (!parent.contains(e.target)) dropdown.style.display = 'none';
+        });
+    }
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initSearch);
+    else initSearch();
+})();
