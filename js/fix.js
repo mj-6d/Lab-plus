@@ -405,3 +405,18 @@ window.deleteFixAppt = function(i) {
     setTimeout(run, 300);
 })();
 
+// 9. إصلاح زر مؤقت التحاليل لفتح شاشة المؤقت التنازلي والتنبيه الصوتي مباشرة
+window.openLabTimerDirect = function() {
+    if (typeof injectToolsModals === 'function') injectToolsModals();
+    if (typeof renderTimers === 'function') renderTimers();
+    const m = document.getElementById('timer-modal');
+    if (m) m.classList.remove('hidden');
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('button, a').forEach(el => {
+        if ((el.textContent || '').includes('مؤقت')) {
+            el.setAttribute('onclick', 'openLabTimerDirect()');
+        }
+    });
+});
