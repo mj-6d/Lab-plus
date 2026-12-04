@@ -200,11 +200,12 @@ document.addEventListener('click', function(e) {
         if (chosenDoc) {
             setTimeout(() => {
                 const visits = JSON.parse(localStorage.getItem('labplus_visits') || '[]');
-                if (visits.length > 0 && !visits[0].doctor) {
-                    visits[0].doctor = chosenDoc;
-                    localStorage.setItem('labplus_visits', JSON.stringify(visits));
-                }
+           if (visits.length > 0) {
+    visits[0].doctor = chosenDoc;
+    visits[0].refDoctor = chosenDoc;
+    localStorage.setItem('labplus_visits', JSON.stringify(visits));   
             }, 250);
         }
     }
 }, true);
+                
