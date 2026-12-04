@@ -79,6 +79,17 @@ window.openSettingsScreen = function() {
                     
                         <div><span class="block text-[10px] font-bold">✍️ صورة التوقيع:</span><input type="file" accept="image/*" onchange="uploadReportAsset(event,'signImg')" class="text-[10px] w-full"></div>
                     </div>
+                                        <div class="grid grid-cols-2 gap-2 bg-white p-2 rounded-lg border">
+                        <div>
+                            <span class="block text-[10px] font-bold text-slate-600">💧 حجم العلامة المائية (px):</span>
+                            <input id="rp-wm-size" type="number" min="100" max="600" value="${d.watermarkSize || 280}" class="w-full border rounded px-2 py-1 text-center font-bold">
+                        </div>
+                        <div>
+                            <span class="block text-[10px] font-bold text-slate-600">🔆 درجة وضوحها (%):</span>
+                            <input id="rp-wm-op" type="number" min="2" max="50" value="${Math.round((Number(d.watermarkOpacity) || 0.07) * 100)}" class="w-full border rounded px-2 py-1 text-center font-bold">
+                        </div>
+                    </div>
+                    
                     <div class="flex flex-wrap gap-3 font-bold">
                         <label><input id="rp-wm" type="checkbox" ${d.showWatermark?'checked':''}> خلفية مائية</label>
                         <label><input id="rp-bc" type="checkbox" ${d.showBarcode?'checked':''}> باركود</label>
