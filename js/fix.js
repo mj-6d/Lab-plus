@@ -258,3 +258,502 @@ window.addEventListener('DOMContentLoaded', () => {
         header.insertAdjacentHTML('beforeend', btn);
     }
 });
+// 3. نظام التحكم الشامل بإعدادات ورقة النتائج من داخل الإعدادات
+window.getReportDesign = function() {
+    return JSON.parse(localStorage.getItem('labplus_report_design') || JSON.stringify({
+        themeColor: '#0f766e',
+        paperSize: 'A4',
+        fontSize: '13',
+        subTitleEn: 'Al-Batoul Laboratory for Pathological & Hormonal Analyses',
+        directorTitle: 'مدير المختبر / المحلل المختص',
+        footerNote: 'يُرجى عرض النتائج على الطبيب المختص للتقييم السريري.',
+        showWatermark: true,
+        watermarkOpacity: '0.07',
+        showBarcode: true,
+        showSignature: true,
+        logoImg: '',
+        signImg: ''
+    }));
+};
+
+window.uploadReportAsset = function(event, key) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        const d = getReportDesign();
+        d[key] = e.target.result;
+        localStorage.setItem('labplus_report_design', JSON.stringify(d));
+        alert('✅ تم رفع الصورة وحفظها في إعدادات الورقة بنجاح!');
+    };
+    reader.readAsDataURL(file);
+};
+
+// دمج إعدادات الورقة تلقائياً داخل نافذة الإعدادات
+const origOpenSettingsForPaper = window.openSettingsScreen;
+window.openSettingsScreen = function() {
+    origOpenSettingsForPaper();
+    const body = document.querySelector('#settings-modal .p-5');
+    if (!body || document.getElementById('paper-custom-box')) return;
+
+    const d = getReportDesign();
+    const paperHTML = `
+    <div id="paper-custom-box" class="bg-teal-50/70 p-3.5 rounded-xl border border-teal-200 space-y-2.5 mt-2">
+        <p class="font-extrabold text-teal-900 text-xs">📄 تخصيص إعدادات ورقة نتائج التحليل:</p>
+        
+        <div class="grid grid-cols-3 gap-2">
+            <div>
+                <label class="block text-[10px] font-bold text-slate-600">لون الورقة:</label>
+                <input id="rp-color" type="color" value="${d.themeColor}" class="w-full h-8 rounded cursor-pointer border border-slate-300">
+            </div>
+            <div>
+                <label class="block text-[10px] font-bold text-slate-600">حجم الورق:</label>
+                <select id="rp-size" class="w-full h-8 border border-slate-300 rounded-lg px-1.5 bg-white font-bold">
+                    <option value="A4" ${d.paperSize === 'A4' ? 'selected' : ''}>A4 قياسي</option>
+                    <option value="A5" ${d.paperSize === 'A5' ? 'selected' : ''}>A5 نصفي</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-[10px] font-bold text-slate-600">حجم الخط:</label>
+                <select id="rp-font" class="w-full h-8 border border-slate-300 rounded-lg px-1.5 bg-white font-bold">
+                    <option value="12" ${d.fontSize === '12' ? 'selected' : ''}>صغير (12px)</option>
+                    <option value="13" ${d.fontSize === '13' ? 'selected' : ''}>متوسط (13px)</option>
+                    <option value="15" ${d.fontSize === '15' ? 'selected' : ''}>كبير (15px)</option>
+                </select>
+            </div>
+        </div>
+
+        <input id="rp-sub-en" type="text" value="${d.subTitleEn}" placeholder="العنوان الفرعي بالإنجليزية في الترويسة" dir="ltr" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+        <input id="rp-director" type="text" value="${d.directorTitle}" placeholder="صفة الموقع أسفل الورقة (مثل: مدير المختبر)" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+        <input id="rp-note" type="text" value="${d.footerNote}" placeholder="الملاحظة الطبية في أسفل الورقة" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+
+        <div class="grid grid-cols-2 gap-2 bg-white p-2 rounded-lg border border-slate-200">
+            <div>
+                <span class="block text-[10px] font-bold text-slate-600 mb-1">🖼️ شعار المختبر:</span>
+                <input type="file" accept="image/*" onchange="uploadReportAsset(event, 'logoImg')" class="text-[10px] w-full">
+            </div>
+            <div>
+                <span class="block text-[10px] font-bold text-slate-600 mb-1">✍️ صورة التوقيع/الختم:</span>
+                <input type="file" accept="image/*" onchange="uploadReportAsset(event, 'signImg')" class="text-[10px] w-full">
+            </div>
+        </div>
+
+        <div class="flex flex-wrap gap-3 text-[11px] font-bold text-slate-700 pt-1">
+            <label class="flex items-center gap-1"><input id="rp-wm" type="checkbox" ${d.showWatermark ? 'checked' : ''}> خلفية مائية</label>
+            <label class="flex items-center gap-1"><input id="rp-bc" type="checkbox" ${d.showBarcode ? 'checked' : ''}> إظهار الباركود</label>
+            <label class="flex items-center gap-1"><input id="rp-sig" type="checkbox" ${d.showSignature ? 'checked' : ''}> خانة التوقيع</label>
+        </div>
+    </div>`;
+
+    const saveBtn = body.querySelector('button[onclick="saveFixSettings()"]');
+    if (saveBtn) saveBtn.insertAdjacentHTML('beforebegin', paperHTML);
+};
+const origSaveFixForPaper = window.saveFixSettings;
+window.saveFixSettings = function() {
+    if (document.getElementById('rp-color')) {
+        const d = getReportDesign();
+        d.themeColor = document.getElementById('rp-color').value;
+        d.paperSize = document.getElementById('rp-size').value;
+        d.fontSize = document.getElementById('rp-font').value;
+        d.subTitleEn = document.getElementById('rp-sub-en').value.trim();
+        d.directorTitle = document.getElementById('rp-director').value.trim();
+        d.footerNote = document.getElementById('rp-note').value.trim();
+        d.showWatermark = document.getElementById('rp-wm').checked;
+        d.showBarcode = document.getElementById('rp-bc').checked;
+        d.showSignature = document.getElementById('rp-sig').checked;
+        localStorage.setItem('labplus_report_design', JSON.stringify(d));
+    }
+    origSaveFixForPaper();
+};
+
+// تطبيق التصميم المخصص تلقائياً عند طباعة أي تقرير من البرنامج
+window.printCustomLabReport = function(visitObj) {
+    const v = visitObj || (typeof currentResultVisit !== 'undefined' ? currentResultVisit : null);
+    if (!v) return;
+    const s = JSON.parse(localStorage.getItem('labplus_settings') || '{"labName":"مختبر البتول للتحليلات المرضية والهرمونات","address":"العراق - ذي قار - الغراف","phone":"07800000000"}');
+    const d = getReportDesign();
+    const panels = (typeof compoundPanels !== 'undefined') ? compoundPanels : {};
+
+    let rowsHTML = '';
+    (v.tests || []).forEach(t => {
+        if (panels[t.code]) {
+            rowsHTML += `<tr style="background:${d.themeColor}15;"><td colspan="4" style="padding:8px;font-weight:800;color:${d.themeColor};">${t.name}</td></tr>`;
+            panels[t.code].forEach(sub => {
+                const val = document.getElementById(`res-val-${sub.code}`)?.value.trim() || v.results?.[sub.code] || '';
+                if (val) {
+                    rowsHTML += `<tr style="border-bottom:1px solid #e2e8f0;">
+                        <td style="padding:6px 14px;">${sub.name}</td>
+                        <td style="padding:6px;text-align:center;font-weight:800;">${val}</td>
+                        <td style="padding:6px;text-align:center;">${sub.unit}</td>
+                        <td style="padding:6px;text-align:center;">${sub.range}</td>
+                    </tr>`;
+                }
+            });
+        } else {
+            const val = document.getElementById(`res-val-${t.code}`)?.value.trim() || v.results?.[t.code] || '-';
+            const range = (typeof getEffectiveRange === 'function') ? getEffectiveRange(t, v.gender) : (t.range || '-');
+            rowsHTML += `<tr style="border-bottom:1px solid #e2e8f0;">
+                <td style="padding:8px;font-weight:bold;">${t.name}</td>
+                <td style="padding:8px;text-align:center;font-weight:800;color:${d.themeColor};">${val}</td>
+                <td style="padding:8px;text-align:center;">${t.unit}</td>
+                <td style="padding:8px;text-align:center;">${range}</td>
+            </tr>`;
+        }
+    });
+
+    const wmHTML = d.showWatermark ? (d.logoImg
+        ? `<img src="${d.logoImg}" style="position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:280px;opacity:${d.watermarkOpacity};pointer-events:none;z-index:0;">`
+        : `<div style="position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-15deg);font-size:65px;font-weight:800;color:${d.themeColor};opacity:0.06;pointer-events:none;white-space:nowrap;">${s.labName}</div>`) : '';
+
+    const win = window.open('', '_blank');
+    win.document.write(`
+        <html lang="ar" dir="rtl"><head><title>تقرير - ${v.name}</title>
+        <style>@page{size:${d.paperSize};margin:12mm;} body{font-family:Tahoma,sans-serif;font-size:${d.fontSize}px;color:#1e293b;margin:0;}</style>
+        </head><body>
+            ${wmHTML}
+            <div style="position:relative;z-index:1;">
+                <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid ${d.themeColor};padding-bottom:10px;margin-bottom:14px;">
+                    <div style="display:flex;align-items:center;gap:10px;">
+                        ${d.logoImg ? `<img src="${d.logoImg}" style="height:56px;width:56px;object-fit:contain;border-radius:8px;">` : ''}
+                        <div>
+                            <h2 style="margin:0;color:${d.themeColor};font-size:18px;">${s.labName}</h2>
+                            <p style="margin:2px 0;font-size:11px;color:#475569;">${d.subTitleEn}</p>
+                            <p style="margin:0;font-size:11px;color:#64748b;">${s.address} | ${s.phone}</p>
+                        </div>
+                    </div>
+                    <div style="background:${d.themeColor};color:#fff;padding:6px 12px;border-radius:8px;text-align:center;font-weight:bold;">Lab+</div>
+                </div>
+
+                <div style="background:#f8fafc;border:1px solid #cbd5e1;border-right:4px solid ${d.themeColor};border-radius:8px;padding:10px;margin-bottom:14px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+                    <div><strong>المريض:</strong> ${v.name} &nbsp;|&nbsp; <strong>العمر:</strong> ${v.age} &nbsp;|&nbsp; <strong>الجنس:</strong> ${v.gender}</div>
+                    <div><strong>التاريخ:</strong> ${v.date} ${d.showBarcode ? `&nbsp;|&nbsp; <strong>الرمز:</strong> ${v.barcode}` : ''}</div>
+                </div>
+
+                <table style="width:100%;border-collapse:collapse;text-align:right;margin-bottom:20px;">
+                    <thead><tr style="background:${d.themeColor};color:#fff;">
+                        <th style="padding:8px;">Test Name</th>
+                        <th style="padding:8px;text-align:center;">Result</th>
+                        <th style="padding:8px;text-align:center;">Unit</th>
+                        <th style="padding:8px;text-align:center;">Ref. Range</th>
+                    </tr></thead>
+                    <tbody>${rowsHTML}</tbody>
+                </table>
+
+                <div style="border-top:1px solid #cbd5e1;padding-top:12px;display:flex;justify-content:space-between;align-items:flex-end;font-size:11px;">
+                    <div>${d.footerNote}</div>
+                    ${d.showSignature ? `<div style="text-align:center;">
+                        ${d.signImg ? `<img src="${d.signImg}" style="height:40px;display:block;margin:0 auto 4px;">` : '<div style="height:30px;"></div>'}
+                        <div style="border-top:1px dashed #64748b;padding-top:4px;min-width:130px;font-weight:bold;">${d.directorTitle}</div>
+                    </div>` : ''}
+                </div>
+            </div>
+            <script>window.print();<\/script>
+        </body></html>
+    `);
+    win.document.close();
+};
+
+// ربط الطباعة المخصصة مع زر الحفظ والطباعة
+const origSaveReportForCustom = window.saveAndPrintReport;
+window.saveAndPrintReport = function() {
+    const visitSnapshot = (typeof currentResultVisit !== 'undefined') ? currentResultVisit : null;
+    const origOpen = window.open;
+    window.open = function() { return { document: { write(){}, close(){} } }; };
+    if (typeof origSaveReportForCustom === 'function') origSaveReportForCustom();
+    window.open = origOpen;
+    if (visitSnapshot) printCustomLabReport(visitSnapshot);
+};
+// 3. نظام التحكم الشامل بأحجام النصوص ومواقع الأجزاء في ورقة النتائج
+window.getReportDesign = function() {
+    return JSON.parse(localStorage.getItem('labplus_report_design') || JSON.stringify({
+        themeColor: '#0f766e',
+        paperSize: 'A4',
+        labNameSize: '20',
+        patientSize: '13',
+        doctorSize: '12',
+        resultSize: '13',
+        headerAlign: 'right',
+        signAlign: 'left',
+        subTitleEn: 'Al-Batoul Laboratory for Pathological & Hormonal Analyses',
+        directorTitle: 'مدير المختبر / المحلل المختص',
+        footerNote: 'يُرجى عرض النتائج على الطبيب المختص للتقييم السريري.',
+        showWatermark: true,
+        watermarkOpacity: '0.07',
+        showBarcode: true,
+        showSignature: true,
+        logoImg: '',
+        signImg: ''
+    }));
+};
+
+window.uploadReportAsset = function(event, key) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        const d = getReportDesign();
+        d[key] = e.target.result;
+        localStorage.setItem('labplus_report_design', JSON.stringify(d));
+        alert('✅ تم رفع الصورة وحفظها في إعدادات الورقة بنجاح!');
+    };
+    reader.readAsDataURL(file);
+};
+
+const origOpenSettingsForPaper = window.openSettingsScreen;
+window.openSettingsScreen = function() {
+    origOpenSettingsForPaper();
+    const body = document.querySelector('#settings-modal .p-5');
+    if (!body || document.getElementById('paper-custom-box')) return;
+
+    const d = getReportDesign();
+    const paperHTML = `
+    <div id="paper-custom-box" class="bg-teal-50/70 p-3.5 rounded-xl border border-teal-200 space-y-2.5 mt-2">
+        <p class="font-extrabold text-teal-900 text-xs">📄 التحكم في تصميم الورقة وأحجام النصوص ومواقعها:</p>
+        
+        <div class="grid grid-cols-2 gap-2">
+            <div>
+                <label class="block text-[10px] font-bold text-slate-600">لون الورقة:</label>
+                <input id="rp-color" type="color" value="${d.themeColor}" class="w-full h-8 rounded cursor-pointer border border-slate-300">
+            </div>
+            <div>
+                <label class="block text-[10px] font-bold text-slate-600">حجم الورق:</label>
+                <select id="rp-size" class="w-full h-8 border border-slate-300 rounded-lg px-2 bg-white font-bold">
+                    <option value="A4" ${d.paperSize === 'A4' ? 'selected' : ''}>A4 قياسي</option>
+                    <option value="A5" ${d.paperSize === 'A5' ? 'selected' : ''}>A5 نصفي</option>
+                </select>
+            </div>
+        </div>
+
+        <p class="text-[11px] font-extrabold text-slate-700 pt-1">🔠 أحجام النصوص (بالبيكسل px):</p>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-white p-2 rounded-lg border border-slate-200">
+            <div>
+                <label class="block text-[10px] text-slate-500">اسم المختبر:</label>
+                <input id="rp-sz-lab" type="number" min="12" max="36" value="${d.labNameSize}" class="w-full border border-slate-300 rounded px-2 py-1 text-center font-bold">
+            </div>
+            <div>
+                <label class="block text-[10px] text-slate-500">اسم المريض:</label>
+                <input id="rp-sz-pat" type="number" min="10" max="24" value="${d.patientSize}" class="w-full border border-slate-300 rounded px-2 py-1 text-center font-bold">
+            </div>
+            <div>
+                <label class="block text-[10px] text-slate-500">الطبيب/التوقيع:</label>
+                <input id="rp-sz-doc" type="number" min="9" max="20" value="${d.doctorSize}" class="w-full border border-slate-300 rounded px-2 py-1 text-center font-bold">
+            </div>
+            <div>
+                <label class="block text-[10px] text-slate-500">جدول النتائج:</label>
+                <input id="rp-sz-res" type="number" min="10" max="20" value="${d.resultSize}" class="w-full border border-slate-300 rounded px-2 py-1 text-center font-bold">
+            </div>
+        </div>
+
+        <p class="text-[11px] font-extrabold text-slate-700 pt-1">📐 التحكم في مكان كل جزء:</p>
+        <div class="grid grid-cols-2 gap-2">
+            <div>
+                <label class="block text-[10px] font-bold text-slate-600">مكان ترويسة المختبر:</label>
+                <select id="rp-pos-head" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 bg-white font-bold">
+                    <option value="right" ${d.headerAlign === 'right' ? 'selected' : ''}>يمين (قياسي)</option>
+                    <option value="center" ${d.headerAlign === 'center' ? 'selected' : ''}>وسط الورقة</option>
+                    <option value="left" ${d.headerAlign === 'left' ? 'selected' : ''}>يسار (معكوس)</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-[10px] font-bold text-slate-600">مكان توقيع الطبيب/المدير:</label>
+                <select id="rp-pos-sign" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 bg-white font-bold">
+                    <option value="left" ${d.signAlign === 'left' ? 'selected' : ''}>أسفل اليسار</option>
+                    <option value="center" ${d.signAlign === 'center' ? 'selected' : ''}>أسفل الوسط</option>
+                    <option value="right" ${d.signAlign === 'right' ? 'selected' : ''}>أسفل اليمين</option>
+                </select>
+            </div>
+        </div>
+
+        <input id="rp-sub-en" type="text" value="${d.subTitleEn}" placeholder="العنوان الفرعي بالإنجليزية" dir="ltr" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+        <input id="rp-director" type="text" value="${d.directorTitle}" placeholder="صفة الموقع (مثل: مدير المختبر)" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+        <input id="rp-note" type="text" value="${d.footerNote}" placeholder="الملاحظة الطبية السفلية" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+
+        <div class="grid grid-cols-2 gap-2 bg-white p-2 rounded-lg border border-slate-200">
+            <div>
+                <span class="block text-[10px] font-bold text-slate-600 mb-1">🖼️ شعار المختبر:</span>
+                <input type="file" accept="image/*" onchange="uploadReportAsset(event, 'logoImg')" class="text-[10px] w-full">
+            </div>
+            <div>
+                <span class="block text-[10px] font-bold text-slate-600 mb-1">✍️ صورة التوقيع/الختم:</span>
+                <input type="file" accept="image/*" onchange="uploadReportAsset(event, 'signImg')" class="text-[10px] w-full">
+            </div>
+        </div>
+
+        <div class="flex flex-wrap gap-3 text-[11px] font-bold text-slate-700 pt-1">
+            <label class="flex items-center gap-1"><input id="rp-wm" type="checkbox" ${d.showWatermark ? 'checked' : ''}> خلفية مائية</label>
+            <label class="flex items-center gap-1"><input id="rp-bc" type="checkbox" ${d.showBarcode ? 'checked' : ''}> إظهار الباركود</label>
+            <label class="flex items-center gap-1"><input id="rp-sig" type="checkbox" ${d.showSignature ? 'checked' : ''}> خانة التوقيع</label>
+        </div>
+    </div>`;
+
+    const saveBtn = body.querySelector('button[onclick="saveFixSettings()"]');
+    if (saveBtn) saveBtn.insertAdjacentHTML('beforebegin', paperHTML);
+};
+const origSaveFixForPaper = window.saveFixSettings;
+window.saveFixSettings = function() {
+    if (document.getElementById('rp-color')) {
+        const d = getReportDesign();
+        d.themeColor = document.getElementById('rp-color').value;
+        d.paperSize = document.getElementById('rp-size').value;
+        d.labNameSize = document.getElementById('rp-sz-lab').value || '20';
+        d.patientSize = document.getElementById('rp-sz-pat').value || '13';
+        d.doctorSize = document.getElementById('rp-sz-doc').value || '12';
+        d.resultSize = document.getElementById('rp-sz-res').value || '13';
+        d.headerAlign = document.getElementById('rp-pos-head').value;
+        d.signAlign = document.getElementById('rp-pos-sign').value;
+        d.subTitleEn = document.getElementById('rp-sub-en').value.trim();
+        d.directorTitle = document.getElementById('rp-director').value.trim();
+        d.footerNote = document.getElementById('rp-note').value.trim();
+        d.showWatermark = document.getElementById('rp-wm').checked;
+        d.showBarcode = document.getElementById('rp-bc').checked;
+        d.showSignature = document.getElementById('rp-sig').checked;
+        localStorage.setItem('labplus_report_design', JSON.stringify(d));
+    }
+    origSaveFixForPaper();
+};
+
+window.printCustomLabReport = function(visitObj) {
+    const v = visitObj || (typeof currentResultVisit !== 'undefined' ? currentResultVisit : null);
+    if (!v) return;
+    const s = JSON.parse(localStorage.getItem('labplus_settings') || '{"labName":"مختبر البتول للتحليلات المرضية والهرمونات","address":"العراق - ذي قار - الغراف","phone":"07800000000"}');
+    const d = getReportDesign();
+    const panels = (typeof compoundPanels !== 'undefined') ? compoundPanels : {};
+
+    let rowsHTML = '';
+    (v.tests || []).forEach(t => {
+        if (panels[t.code]) {
+            rowsHTML += `<tr style="background:${d.themeColor}15;"><td colspan="4" style="padding:8px;font-weight:800;color:${d.themeColor};">${t.name}</td></tr>`;
+            panels[t.code].forEach(sub => {
+                const val = document.getElementById(`res-val-${sub.code}`)?.value.trim() || v.results?.[sub.code] || '';
+                if (val) {
+                    rowsHTML += `<tr style="border-bottom:1px solid #e2e8f0;">
+                        <td style="padding:6px 14px;">${sub.name}</td>
+                        <td style="padding:6px;text-align:center;font-weight:800;">${val}</td>
+                        <td style="padding:6px;text-align:center;">${sub.unit}</td>
+                        <td style="padding:6px;text-align:center;">${sub.range}</td>
+                    </tr>`;
+                }
+            });
+        } else {
+            const val = document.getElementById(`res-val-${t.code}`)?.value.trim() || v.results?.[t.code] || '-';
+            const range = (typeof getEffectiveRange === 'function') ? getEffectiveRange(t, v.gender) : (t.range || '-');
+            rowsHTML += `<tr style="border-bottom:1px solid #e2e8f0;">
+                <td style="padding:8px;font-weight:bold;">${t.name}</td>
+                <td style="padding:8px;text-align:center;font-weight:800;color:${d.themeColor};">${val}</td>
+                <td style="padding:8px;text-align:center;">${t.unit}</td>
+                <td style="padding:8px;text-align:center;">${range}</td>
+            </tr>`;
+        }
+    });
+
+    const headFlex = d.headerAlign === 'center' ? 'flex-direction:column;text-align:center;' : (d.headerAlign === 'left' ? 'flex-direction:row-reverse;text-align:left;' : 'justify-content:space-between;text-align:right;');
+    const signFlex = d.signAlign === 'right' ? 'flex-direction:row-reverse;' : (d.signAlign === 'center' ? 'flex-direction:column;align-items:center;gap:12px;' : 'justify-content:space-between;');
+
+    const wmHTML = d.showWatermark ? (d.logoImg
+        ? `<img src="${d.logoImg}" style="position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:280px;opacity:${d.watermarkOpacity};pointer-events:none;z-index:0;">`
+        : `<div style="position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-15deg);font-size:65px;font-weight:800;color:${d.themeColor};opacity:0.06;pointer-events:none;white-space:nowrap;">${s.labName}</div>`) : '';
+
+    const win = window.open('', '_blank');
+    win.document.write(`
+        <html lang="ar" dir="rtl"><head><title>تقرير - ${v.name}</title>
+        <style>@page{size:${d.paperSize};margin:12mm;} body{font-family:Tahoma,sans-serif;color:#1e293b;margin:0;}</style>
+        </head><body>
+            ${wmHTML}
+            <div style="position:relative;z-index:1;">
+                <div style="display:flex;${headFlex}align-items:center;gap:10px;border-bottom:3px solid ${d.themeColor};padding-bottom:10px;margin-bottom:14px;">
+                    <div style="display:flex;align-items:center;gap:10px;">
+                        ${d.logoImg ? `<img src="${d.logoImg}" style="height:58px;width:58px;object-fit:contain;border-radius:8px;">` : ''}
+                        <div>
+                            <h2 style="margin:0;color:${d.themeColor};font-size:${d.labNameSize}px;">${s.labName}</h2>
+                            <p style="margin:2px 0;font-size:11px;color:#475569;">${d.subTitleEn}</p>
+                            <p style="margin:0;font-size:11px;color:#64748b;">${s.address} | ${s.phone}</p>
+                        </div>
+                    </div>
+                    <div style="background:${d.themeColor};color:#fff;padding:6px 12px;border-radius:8px;font-weight:bold;">Lab+</div>
+                </div>
+
+                <div style="background:#f8fafc;border:1px solid #cbd5e1;border-right:4px solid ${d.themeColor};border-radius:8px;padding:10px;margin-bottom:14px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:${d.patientSize}px;">
+                    <div><strong>المريض:</strong> ${v.name} &nbsp;|&nbsp; <strong>العمر:</strong> ${v.age} &nbsp;|&nbsp; <strong>الجنس:</strong> ${v.gender}</div>
+                    <div><strong>التاريخ:</strong> ${v.date} ${d.showBarcode ? `&nbsp;|&nbsp; <strong>الرمز:</strong> ${v.barcode}` : ''}</div>
+                </div>
+
+                <table style="width:100%;border-collapse:collapse;text-align:right;margin-bottom:20px;font-size:${d.resultSize}px;">
+                    <thead><tr style="background:${d.themeColor};color:#fff;">
+                        <th style="padding:8px;">Test Name</th>
+                        <th style="padding:8px;text-align:center;">Result</th>
+                        <th style="padding:8px;text-align:center;">Unit</th>
+                        <th style="padding:8px;text-align:center;">Ref. Range</th>
+                    </tr></thead>
+                    <tbody>${rowsHTML}</tbody>
+                </table>
+
+                <div style="border-top:1px solid #cbd5e1;padding-top:12px;display:flex;${signFlex}align-items:flex-end;font-size:${d.doctorSize}px;">
+                    <div>${d.footerNote}</div>
+                    ${d.showSignature ? `<div style="text-align:center;">
+                        ${d.signImg ? `<img src="${d.signImg}" style="height:40px;display:block;margin:0 auto 4px;">` : '<div style="height:30px;"></div>'}
+                        <div style="border-top:1px dashed #64748b;padding-top:4px;min-width:140px;font-weight:bold;">${d.directorTitle}</div>
+                    </div>` : ''}
+                </div>
+            </div>
+            <script>window.print();<\/script>
+        </body></html>
+    `);
+    win.document.close();
+};
+
+const origSaveReportForCustom = window.saveAndPrintReport;
+window.saveAndPrintReport = function() {
+    const visitSnapshot = (typeof currentResultVisit !== 'undefined') ? currentResultVisit : null;
+    const origOpen = window.open;
+    window.open = function() { return { document: { write(){}, close(){} } }; };
+    if (typeof origSaveReportForCustom === 'function') origSaveReportForCustom();
+    window.open = origOpen;
+    if (visitSnapshot) printCustomLabReport(visitSnapshot);
+};
+// 4. زر المعاينة الفورية لتصميم ورقة النتائج من داخل الإعدادات
+window.previewLabReportDesign = function() {
+    if (document.getElementById('rp-color')) {
+        const d = getReportDesign();
+        d.themeColor = document.getElementById('rp-color').value;
+        d.paperSize = document.getElementById('rp-size').value;
+        d.labNameSize = document.getElementById('rp-sz-lab').value || '20';
+        d.patientSize = document.getElementById('rp-sz-pat').value || '13';
+        d.doctorSize = document.getElementById('rp-sz-doc').value || '12';
+        d.resultSize = document.getElementById('rp-sz-res').value || '13';
+        d.headerAlign = document.getElementById('rp-pos-head').value;
+        d.signAlign = document.getElementById('rp-pos-sign').value;
+        d.subTitleEn = document.getElementById('rp-sub-en').value.trim();
+        d.directorTitle = document.getElementById('rp-director').value.trim();
+        d.footerNote = document.getElementById('rp-note').value.trim();
+        d.showWatermark = document.getElementById('rp-wm').checked;
+        d.showBarcode = document.getElementById('rp-bc').checked;
+        d.showSignature = document.getElementById('rp-sig').checked;
+        localStorage.setItem('labplus_report_design', JSON.stringify(d));
+    }
+
+    const demoVisit = {
+        name: 'أحمد محمد علي (نموذج معاينة)',
+        age: '32',
+        gender: 'ذكر',
+        date: new Date().toISOString().split('T')[0],
+        barcode: 'LAB-123456',
+        tests: [
+            { code: 'FBS', name: 'Fasting Blood Sugar (FBS)', unit: 'mg/dL', range: '70 - 110' },
+            { code: 'TSH', name: 'TSH (Thyroid Stimulating Hormone)', unit: 'uIU/mL', range: '0.4 - 4.2' },
+            { code: 'VITD', name: 'Vitamin D3 (25-OH)', unit: 'ng/mL', range: '30 - 100' }
+        ],
+        results: { 'FBS': '98', 'TSH': '2.35', 'VITD': '42.0' }
+    };
+    printCustomLabReport(demoVisit);
+};
+
+// حقن زر المعاينة الفورية تلقائياً داخل صندوق إعدادات الورقة
+const prevOpenSettingsPreview = window.openSettingsScreen;
+window.openSettingsScreen = function() {
+    prevOpenSettingsPreview();
+    const paperBox = document.getElementById('paper-custom-box');
+    if (paperBox && !document.getElementById('btn-preview-paper')) {
+        const btn = `<button id="btn-preview-paper" type="button" onclick="previewLabReportDesign()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 rounded-lg shadow mt-2 flex items-center justify-center gap-1.5"><span>👁️</span><span>معاينة فورية لشكل الورقة الآن</span></button>`;
+        paperBox.insertAdjacentHTML('beforeend', btn);
+    }
+};
