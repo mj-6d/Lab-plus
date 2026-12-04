@@ -5,7 +5,7 @@ window.getReportDesign = function() {
         subTitleEn: 'Al-Batoul Laboratory for Pathological & Hormonal Analyses',
         directorTitle: 'مدير المختبر / المحلل المختص',
         footerNote: 'يُرجى عرض النتائج على الطبيب المختص للتقييم السريري.',
-        showWatermark: true, showBarcode: true, showSignature: true, logoImg: '', signImg: ''
+        showWatermark: true, watermarkSize: '280', watermarkOpacity: '0.07', showBarcode: true, showSignature: true, logoImg: '', signImg: ''
     }));
 };
 
@@ -117,6 +117,8 @@ window.collectPaperInputs = function() {
     d.directorTitle = document.getElementById('rp-director').value.trim();
     d.footerNote = document.getElementById('rp-note').value.trim();
     d.showWatermark = document.getElementById('rp-wm').checked;
+        d.watermarkSize = document.getElementById('rp-wm-size')?.value || '280';
+    d.watermarkOpacity = ((Number(document.getElementById('rp-wm-op')?.value) || 7) / 100).toFixed(2);
     d.showBarcode = document.getElementById('rp-bc').checked;
     d.showSignature = document.getElementById('rp-sig').checked;
     localStorage.setItem('labplus_report_design', JSON.stringify(d));
@@ -155,7 +157,9 @@ window.printCustomLabReport = function(v) {
         }
     });
     const headFlex = d.headerAlign === 'center' ? 'flex-direction:column;text-align:center;' : (d.headerAlign === 'left' ? 'flex-direction:row-reverse;text-align:left;' : 'justify-content:space-between;text-align:right;');
-    const wmHTML = d.showWatermark ? (d.logoImg ? `<img src="${d.logoImg}" style="position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:280px;opacity:0.07;pointer-events:none;z-index:0;">` : `<div style="position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-15deg);font-size:65px;font-weight:800;color:${d.themeColor};opacity:0.06;pointer-events:none;">${s.labName}</div>`) : '';
+        const wmSz = d.watermarkSize || 280;
+    const wmOp = d.watermarkOpacity || '0.07';
+    const wmHTML = d.showWatermark ? (d.logoImg ? `<img src="${d.logoImg}" style="position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:${wmSz}px;opacity:${wmOp};pointer-events:none;z-index:0;">` : `<div style="position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-15deg);font-size:${Math.round(wmSz/4)}px;font-weight:800;color:${d.themeColor};opacity:${wmOp};pointer-events:none;white-space:nowrap;">${s.labName}</div>`) : '';
     const logoSz = d.logoSize || 60;
 
     const win = window.open('', '_blank');
