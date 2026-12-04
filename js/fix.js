@@ -5,7 +5,7 @@ window.getReportDesign = function() {
         subTitleEn: 'Al-Batoul Laboratory for Pathological & Hormonal Analyses',
         directorTitle: 'مدير المختبر / المحلل المختص',
         footerNote: 'يُرجى عرض النتائج على الطبيب المختص للتقييم السريري.',
-        showWatermark: true, watermarkSize: '280', watermarkOpacity: '0.07', showBarcode: true, showSignature: true, logoImg: '', signImg: ''
+        showWatermark: true, watermarkSize: '280', watermarkOpacity: '0.07', showBarcode: true, showSignature: true, logoImg: '', signImg: ''tableStyle: '1', testNameDir: 'ltr'
     }));
 };
 
@@ -66,6 +66,31 @@ window.openSettingsScreen = function() {
                         <select id="rp-pos-head" class="border rounded-lg px-2 py-1.5 bg-white font-bold"><option value="right" ${d.headerAlign==='right'?'selected':''}>الترويسة: يمين</option><option value="center" ${d.headerAlign==='center'?'selected':''}>الترويسة: وسط</option><option value="left" ${d.headerAlign==='left'?'selected':''}>الترويسة: يسار</option></select>
                         <select id="rp-pos-sign" class="border rounded-lg px-2 py-1.5 bg-white font-bold"><option value="left" ${d.signAlign==='left'?'selected':''}>التوقيع: يسار</option><option value="center" ${d.signAlign==='center'?'selected':''}>التوقيع: وسط</option><option value="right" ${d.signAlign==='right'?'selected':''}>التوقيع: يمين</option></select>
                     </div>
+                                        <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <span class="block text-[10px] font-bold text-slate-600">📊 تصميم جدول النتائج (10 خيارات):</span>
+                            <select id="rp-tbl-style" class="w-full border rounded-lg px-2 py-1.5 bg-white font-bold">
+                                <option value="1" ${d.tableStyle==='1'?'selected':''}>1. كلاسيكي ملون (افتراضي)</option>
+                                <option value="2" ${d.tableStyle==='2'?'selected':''}>2. شبكي كامل (Full Grid)</option>
+                                <option value="3" ${d.tableStyle==='3'?'selected':''}>3. عصري نظيف (بدون حدود عمودية)</option>
+                                <option value="4" ${d.tableStyle==='4'?'selected':''}>4. بطاقات منفصلة (Floating Rows)</option>
+                                <option value="5" ${d.tableStyle==='5'?'selected':''}>5. تدرج لوني ناعم (Gradient)</option>
+                                <option value="6" ${d.tableStyle==='6'?'selected':''}>6. طبي رسمي داكن (Dark Pro)</option>
+                                <option value="7" ${d.tableStyle==='7'?'selected':''}>7. إطار مزدوج رسمي (Double Border)</option>
+                                <option value="8" ${d.tableStyle==='8'?'selected':''}>8. تظليل عمود النتيجة (Highlight)</option>
+                                <option value="9" ${d.tableStyle==='9'?'selected':''}>9. اقتصادي موفر للحبر (Eco Print)</option>
+                                <option value="10" ${d.tableStyle==='10'?'selected':''}>10. هندسي عريض (Modern Split)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <span class="block text-[10px] font-bold text-slate-600">↔️ جهة اسم التحليل:</span>
+                            <select id="rp-test-dir" class="w-full border rounded-lg px-2 py-1.5 bg-white font-bold">
+                                <option value="ltr" ${d.testNameDir!=='rtl'?'selected':''}>من اليسار (Left - قياسي)</option>
+                                <option value="rtl" ${d.testNameDir==='rtl'?'selected':''}>من اليمين (Right)</option>
+                            </select>
+                        </div>
+                    </div>
+                    
                     <input id="rp-sub-en" type="text" value="${d.subTitleEn}" placeholder="العنوان الفرعي بالإنجليزية" dir="ltr" class="w-full border rounded-lg px-2.5 py-1.5 bg-white">
                     <input id="rp-director" type="text" value="${d.directorTitle}" placeholder="صفة الموقع" class="w-full border rounded-lg px-2.5 py-1.5 bg-white">
                     <input id="rp-note" type="text" value="${d.footerNote}" placeholder="الملاحظة السفلية" class="w-full border rounded-lg px-2.5 py-1.5 bg-white">
@@ -132,6 +157,8 @@ window.collectPaperInputs = function() {
     d.watermarkOpacity = ((Number(document.getElementById('rp-wm-op')?.value) || 7) / 100).toFixed(2);
     d.showBarcode = document.getElementById('rp-bc').checked;
     d.showSignature = document.getElementById('rp-sig').checked;
+    d.tableStyle = document.getElementById('rp-tbl-style')?.value || '1';
+d.testNameDir = document.getElementById('rp-test-dir')?.value || 'ltr';
     localStorage.setItem('labplus_report_design', JSON.stringify(d));
 };
 
@@ -153,22 +180,42 @@ window.printCustomLabReport = function(v) {
     const s = JSON.parse(localStorage.getItem('labplus_settings') || '{"labName":"مختبر البتول للتحليلات المرضية والهرمونات","address":"العراق - ذي قار - الغراف","phone":"07800000000"}');
     const d = getReportDesign();
     const panels = (typeof compoundPanels !== 'undefined') ? compoundPanels : {};
+    const st = d.tableStyle || '1';
+    const isLeft = d.testNameDir !== 'rtl';
+    const tblDir = isLeft ? 'ltr' : 'rtl';
+    const nameAlign = isLeft ? 'left' : 'right';
+
+    const stylesMap = {
+        '1': { tbl: 'border-collapse:collapse;', th: `background:${d.themeColor};color:#fff;padding:8px;`, td: 'padding:8px;border-bottom:1px solid #e2e8f0;', resTd: `color:${d.themeColor};` },
+        '2': { tbl: 'border-collapse:collapse;border:1px solid #94a3b8;', th: `background:${d.themeColor};color:#fff;padding:8px;border:1px solid #94a3b8;`, td: 'padding:8px;border:1px solid #cbd5e1;', resTd: `color:${d.themeColor};` },
+        '3': { tbl: 'border-collapse:collapse;', th: `background:transparent;color:${d.themeColor};border-bottom:2px solid ${d.themeColor};padding:9px;`, td: 'padding:9px;border-bottom:1px solid #f1f5f9;', resTd: 'color:#0f172a;' },
+        '4': { tbl: 'border-collapse:separate;border-spacing:0 6px;', th: `background:${d.themeColor};color:#fff;padding:8px;border-radius:6px;`, td: 'padding:8px;background:#f8fafc;border-top:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0;', resTd: `color:${d.themeColor};` },
+        '5': { tbl: 'border-collapse:collapse;', th: `background:linear-gradient(90deg,${d.themeColor},#1e293b);color:#fff;padding:9px;`, td: 'padding:8px;border-bottom:1px solid #e2e8f0;', resTd: `color:${d.themeColor};` },
+        '6': { tbl: 'border-collapse:collapse;', th: 'background:#0f172a;color:#fff;padding:9px;', td: 'padding:8px;border-bottom:1px solid #cbd5e1;', resTd: 'color:#0f172a;background:#f1f5f9;' },
+        '7': { tbl: `border-collapse:collapse;border:3px double ${d.themeColor};`, th: `background:${d.themeColor}18;color:${d.themeColor};border-bottom:2px solid ${d.themeColor};padding:8px;`, td: 'padding:8px;border-bottom:1px dashed #cbd5e1;', resTd: `color:${d.themeColor};` },
+        '8': { tbl: 'border-collapse:collapse;', th: `background:${d.themeColor};color:#fff;padding:8px;`, td: 'padding:8px;border-bottom:1px solid #e2e8f0;', resTd: `background:${d.themeColor}15;color:${d.themeColor};border-left:1px solid #cbd5e1;border-right:1px solid #cbd5e1;` },
+        '9': { tbl: 'border-collapse:collapse;border-top:2px solid #000;border-bottom:2px solid #000;', th: 'background:#fff;color:#000;border-bottom:1.5px solid #000;padding:7px;', td: 'padding:7px;border-bottom:1px solid #ddd;', resTd: 'color:#000;' },
+        '10': { tbl: 'border-collapse:collapse;', th: `background:#f8fafc;color:#1e293b;border-bottom:3px solid ${d.themeColor};padding:10px;`, td: 'padding:10px;border-bottom:1px solid #e2e8f0;', resTd: `color:${d.themeColor};font-size:1.08em;` }
+    };
+    const cur = stylesMap[st] || stylesMap['1'];
+
     let rowsHTML = '';
     (v.tests || []).forEach(t => {
         if (panels[t.code]) {
-            rowsHTML += `<tr style="background:${d.themeColor}15;"><td colspan="4" style="padding:8px;font-weight:800;color:${d.themeColor};">${t.name}</td></tr>`;
+            rowsHTML += `<tr style="background:${d.themeColor}15;"><td colspan="4" style="padding:8px;font-weight:800;color:${d.themeColor};text-align:${nameAlign};">${t.name}</td></tr>`;
             panels[t.code].forEach(sub => {
                 const val = document.getElementById(`res-val-${sub.code}`)?.value.trim() || v.results?.[sub.code] || '';
-                if (val) rowsHTML += `<tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:6px 14px;">${sub.name}</td><td style="padding:6px;text-align:center;font-weight:800;">${val}</td><td style="padding:6px;text-align:center;">${sub.unit}</td><td style="padding:6px;text-align:center;">${sub.range}</td></tr>`;
+                if (val) rowsHTML += `<tr><td style="${cur.td}text-align:${nameAlign};padding-${nameAlign}:16px;">${sub.name}</td><td style="${cur.td}${cur.resTd}text-align:center;font-weight:800;">${val}</td><td style="${cur.td}text-align:center;">${sub.unit}</td><td style="${cur.td}text-align:center;">${sub.range}</td></tr>`;
             });
         } else {
             const val = document.getElementById(`res-val-${t.code}`)?.value.trim() || v.results?.[t.code] || '-';
             const range = (typeof getEffectiveRange === 'function') ? getEffectiveRange(t, v.gender) : (t.range || '-');
-            rowsHTML += `<tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:8px;font-weight:bold;">${t.name}</td><td style="padding:8px;text-align:center;font-weight:800;color:${d.themeColor};">${val}</td><td style="padding:8px;text-align:center;">${t.unit}</td><td style="padding:8px;text-align:center;">${range}</td></tr>`;
+            rowsHTML += `<tr><td style="${cur.td}text-align:${nameAlign};font-weight:bold;">${t.name}</td><td style="${cur.td}${cur.resTd}text-align:center;font-weight:800;">${val}</td><td style="${cur.td}text-align:center;">${t.unit}</td><td style="${cur.td}text-align:center;">${range}</td></tr>`;
         }
     });
+
     const headFlex = d.headerAlign === 'center' ? 'flex-direction:column;text-align:center;' : (d.headerAlign === 'left' ? 'flex-direction:row-reverse;text-align:left;' : 'justify-content:space-between;text-align:right;');
-        const wmSz = d.watermarkSize || 280;
+    const wmSz = d.watermarkSize || 280;
     const wmOp = d.watermarkOpacity || '0.07';
     const wmHTML = d.showWatermark ? (d.logoImg ? `<img src="${d.logoImg}" style="position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:${wmSz}px;opacity:${wmOp};pointer-events:none;z-index:0;">` : `<div style="position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-15deg);font-size:${Math.round(wmSz/4)}px;font-weight:800;color:${d.themeColor};opacity:${wmOp};pointer-events:none;white-space:nowrap;">${s.labName}</div>`) : '';
     const logoSz = d.logoSize || 60;
@@ -196,8 +243,13 @@ window.printCustomLabReport = function(v) {
                         <div><strong>المريض:</strong> ${v.name} | <strong>العمر:</strong> ${v.age} | <strong>الجنس:</strong> ${v.gender}</div>
                         <div><strong>التاريخ:</strong> ${v.date} ${d.showBarcode ? `| <strong>الرمز:</strong> ${v.barcode}` : ''}</div>
                     </div>
-                    <table style="width:100%;border-collapse:collapse;text-align:right;margin-bottom:20px;font-size:${d.resultSize}px;">
-                        <thead><tr style="background:${d.themeColor};color:#fff;"><th style="padding:8px;">Test Name</th><th style="padding:8px;text-align:center;">Result</th><th style="padding:8px;text-align:center;">Unit</th><th style="padding:8px;text-align:center;">Ref. Range</th></tr></thead>
+                    <table dir="${tblDir}" style="width:100%;${cur.tbl}margin-bottom:20px;font-size:${d.resultSize}px;">
+                        <thead><tr>
+                            <th style="${cur.th}text-align:${nameAlign};">Test Name</th>
+                            <th style="${cur.th}text-align:center;">Result</th>
+                            <th style="${cur.th}text-align:center;">Unit</th>
+                            <th style="${cur.th}text-align:center;">Ref. Range</th>
+                        </tr></thead>
                         <tbody>${rowsHTML}</tbody>
                     </table>
                 </div>
@@ -214,6 +266,7 @@ window.printCustomLabReport = function(v) {
     `);
     win.document.close();
 };
+    
 
 
 window.previewLabReportDesign = function() {
