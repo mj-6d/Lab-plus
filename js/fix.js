@@ -391,32 +391,62 @@ setInterval(() => {
         });
     }, 500);
 })();
-// 10. إجبار جميع أزرار الطباعة في شاشة النتائج وقائمة المرضى على استخدام التصميم المخصص واسم الدكتور
-window.printReport = function(visitOrId) {
-    const allVisits = JSON.parse(localStorage.getItem('labplus_visits') || '[]');
-    const v = (typeof visitOrId === 'object' && visitOrId !== null)
-        ? visitOrId
-        : allVisits.find(x => Number(x.id) === Number(visitOrId));
-    if (v) printCustomLabReport(v);
-};
-window.printVisitReport = window.printReport;
-window.printLabResult = window.printReport;
 
-// التقاط الضغط على زر "حفظ وطباعة" أو "طباعة التقرير" داخل نافذة النتائج وتوجيهه للتصميم المخصص
+// 10. ربط أمر الطباعة العام بالتصميم المخصص وحفظ اسم الطبيب بشكل دائم
+document.addEventListener('change', function(e) {
+    if (e.target && e.target.id === 'reg-ref-doctor-select') {
+        window._lastChosenDoctor = e.target.value;
+    }
+});
+
 document.addEventListener('click', function(e) {
     const btn = e.target.closest('button');
     if (!btn) return;
-    const txt = (btn.textContent || '').trim();
-    if (txt.includes('طباعة التقرير') || txt.includes('حفظ وطباعة')) {
-        const resModal = btn.closest('[id*="res"], [id*="result"], .fixed');
-        if (resModal) {
-            setTimeout(() => {
-                const allVisits = JSON.parse(localStorage.getItem('labplus_visits') || '[]');
-                // البحث عن الزيارة المفتوحة حالياً في نافذة النتائج
-                const titleText = resModal.textContent || '';
-                const currentVisit = allVisits.find(v => v.name && titleText.includes(v.name)) || allVisits[0];
-                if (currentVisit) printCustomLabReport(currentVisit);
-            }, 200);
-        }
+    if ((btn.textContent || '').includes('حفظ') && window._lastChosenDoctor) {
+        const docName = window._lastChosenDoctor;
+        setTimeout(() => {
+            const list = JSON.parse(localStorage.getItem('labplus_visits') || '[]');
+            const docMap = JSON.parse(localStorage.getItem('labplus_visit_doctors') || '{}');
+            if (list.length > 0) {
+                list[0].doctor = docName;
+                list[0].refDoctor = docName;
+                localStorage.setItem('labplus_visits', JSON.stringify(list));
+                if (list[0].barcode) docMap[list[0].barcode] = docName;
+                if (list[0].name) docMap[list[0].name] = docName;
+                localStorage.setItem('labplus_visit_doctors', JSON.stringify(docMap));
+            }
+            if (typeof visits !== 'undefined' && visits.length > 0) {
+                visits[0].doctor = docName;
+                visits[0].refDoctor = docName;
+            }
+            window._lastChosenDoctor = '';
+        }, 300);
     }
 }, true);
+
+const _origPrintCustom = window.printCustomLabReport;
+window.printCustomLabReport = function(v) {
+    if (v) {
+        const docMap = JSON.parse(localStorage.getItem('labplus_visit_doctors') || '{}');
+        v.doctor = v.doctor || v.refDoctor || docMap[v.barcode] || docMap[v.name] || '';
+    }
+    _origPrintCustom(v);
+};
+
+// اعتراض أمر الطباعة القديم وتوجيهه فوراً للتصميم المخصص
+const _origWindowPrint = window.print.bind(window);
+window.print = function() {
+    const printEl = document.getElementById('print-area') || document.getElementById('print-section') || document.body;
+    const txt = printEl ? printEl.innerText : '';
+    if (txt.includes('المعدل الطبيعي') || txt.includes('تقرير نتائج') || txt.includes('Ref. Range')) {
+        const allVisits = JSON.parse(localStorage.getItem('labplus_visits') || '[]');
+        const bcMatch = txt.match(/LP\d+/);
+        let v = bcMatch ? allVisits.find(x => x.barcode === bcMatch[0]) : null;
+        if (!v) v = allVisits.find(x => x.name && txt.includes(x.name)) || allVisits[0];
+        if (v) {
+            printCustomLabReport(v);
+            return;
+        }
+    }
+    _origWindowPrint();
+};
