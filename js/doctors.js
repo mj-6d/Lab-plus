@@ -169,12 +169,12 @@ setInterval(() => {
 }, 500);
 // حقن قائمة اختيار "الطبيب المحيل" تلقائياً داخل نافذة التسجيل المباشر وربطها بالحفظ
 setInterval(() => {
-    const regModal = document.getElementById('reg-modal');
-    if (regModal && !document.getElementById('reg-ref-doctor-box')) {
+    const phoneInput = document.querySelector('#reg-modal input[type="tel"], input[placeholder*="07XXXXXXXXX"]');
+    if (phoneInput && !document.getElementById('reg-ref-doctor-box')) {
         const doctors = getLabDoctors();
-        const phoneInput = regModal.querySelector('input[type="tel"], input[placeholder*="هاتف"], input[placeholder*="الهاتف"]');
-        const targetContainer = phoneInput ? phoneInput.parentElement : regModal.querySelector('.p-5, .p-6');
-
+        const targetContainer = phoneInput.parentElement.parentElement || phoneInput.parentElement;
+        
+    
         if (targetContainer) {
             const docSelectHTML = `
             <div id="reg-ref-doctor-box" style="margin-top:6px;grid-column:span 2;">
