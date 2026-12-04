@@ -284,3 +284,42 @@ window.deleteFixAppt = function(i) {
     localStorage.setItem('labplus_appointments', JSON.stringify(appts));
     openAppointmentsDirect();
 };
+// 6. إصلاح ألوان الأزرار وترويسات النوافذ وتكبير زر الإغلاق (×) في جميع شاشات البرنامج
+(function fixLabUIContrast() {
+    const style = document.createElement('style');
+    style.textContent = `
+        /* ضمان وضوح ترويسات النوافذ */
+        #settings-modal > div > div:first-child { background: #1e293b !important; color: #ffffff !important; }
+        #tbl-designer-modal > div > div:first-child { background: #3730a3 !important; color: #ffffff !important; }
+        #appt-modal > div > div:first-child { background: #0f766e !important; color: #ffffff !important; }
+
+        /* ضمان وضوح ألوان الأزرار الملونة وعدم اختفاء النص الأبيض */
+        #settings-modal button.bg-indigo-600 { background: #4f46e5 !important; color: #ffffff !important; }
+        #settings-modal button.bg-amber-600 { background: #d97706 !important; color: #ffffff !important; }
+        #settings-modal button.bg-sky-600 { background: #0284c7 !important; color: #ffffff !important; }
+        #settings-modal button.bg-teal-600 { background: #0d9488 !important; color: #ffffff !important; }
+        #tbl-designer-modal button.bg-indigo-600 { background: #4f46e5 !important; color: #ffffff !important; }
+        #tbl-designer-modal button.bg-teal-600 { background: #0d9488 !important; color: #ffffff !important; }
+        #appt-modal button.bg-teal-600 { background: #0d9488 !important; color: #ffffff !important; }
+
+        /* تكبير وتوضيح زر الإغلاق (×) في جميع النوافذ */
+        #settings-modal > div > div:first-child button,
+        #tbl-designer-modal > div > div:first-child button,
+        #appt-modal > div > div:first-child button {
+            background: #ef4444 !important;
+            color: #ffffff !important;
+            width: 34px !important;
+            height: 34px !important;
+            border-radius: 50% !important;
+            font-size: 22px !important;
+            line-height: 1 !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            cursor: pointer !important;
+            border: 2px solid rgba(255,255,255,0.4) !important;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.25) !important;
+        }
+    `;
+    document.head.appendChild(style);
+})();
