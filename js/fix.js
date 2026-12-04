@@ -230,9 +230,10 @@ window.printCustomLabReport = function(v) {
     const wmOp = d.watermarkOpacity || '0.07';
     const wmHTML = d.showWatermark ? (d.logoImg ? `<img src="${d.logoImg}" style="position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:${wmSz}px;opacity:${wmOp};pointer-events:none;z-index:0;">` : `<div style="position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-15deg);font-size:${Math.round(wmSz/4)}px;font-weight:800;color:${d.themeColor};opacity:${wmOp};pointer-events:none;white-space:nowrap;">${s.labName}</div>`) : '';
     const logoSz = d.logoSize || 60;
-    const cleanDocName = (v.doctor || '').replace(/^د\.?\s*/, '').trim();
+    const rawDoc = v.doctor || v.refDoctor || document.getElementById('reg-ref-doctor-select')?.value || '';
+const cleanDocName = rawDoc.replace(/^د\.?\s*/, '').trim();
 const docDisplay = cleanDocName ? ` | <strong>الدكتور ${cleanDocName} المحترم</strong>` : '';
-    
+
 
         const win = window.open('', '_blank');
     win.document.write(`
