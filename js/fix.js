@@ -284,41 +284,52 @@ window.deleteFixAppt = function(i) {
     localStorage.setItem('labplus_appointments', JSON.stringify(appts));
     openAppointmentsDirect();
 };
-// 6. إصلاح ألوان الأزرار وترويسات النوافذ وتكبير زر الإغلاق (×) في جميع شاشات البرنامج
-(function fixLabUIContrast() {
+// 6. تكبير شريط العنوان في جميع النوافذ وتصميم زر الإغلاق (×) بالأسود داخل مستطيل أحمر
+(function styleAllModalsUniformly() {
     const style = document.createElement('style');
     style.textContent = `
-        /* ضمان وضوح ترويسات النوافذ */
+        /* تكبير شريط العنوان في جميع النوافذ المنبثقة بالبرنامج */
+        [id$="-modal"] > div > div:first-child {
+            padding: 16px 20px !important;
+            min-height: 60px !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: space-between !important;
+        }
+        [id$="-modal"] > div > div:first-child h3 {
+            font-size: 17px !important;
+            font-weight: 800 !important;
+        }
+
+        /* ضمان وضوح خلفيات النوافذ والأزرار */
         #settings-modal > div > div:first-child { background: #1e293b !important; color: #ffffff !important; }
         #tbl-designer-modal > div > div:first-child { background: #3730a3 !important; color: #ffffff !important; }
         #appt-modal > div > div:first-child { background: #0f766e !important; color: #ffffff !important; }
-
-        /* ضمان وضوح ألوان الأزرار الملونة وعدم اختفاء النص الأبيض */
-        #settings-modal button.bg-indigo-600 { background: #4f46e5 !important; color: #ffffff !important; }
+        #settings-modal button.bg-indigo-600, #tbl-designer-modal button.bg-indigo-600 { background: #4f46e5 !important; color: #ffffff !important; }
         #settings-modal button.bg-amber-600 { background: #d97706 !important; color: #ffffff !important; }
         #settings-modal button.bg-sky-600 { background: #0284c7 !important; color: #ffffff !important; }
-        #settings-modal button.bg-teal-600 { background: #0d9488 !important; color: #ffffff !important; }
-        #tbl-designer-modal button.bg-indigo-600 { background: #4f46e5 !important; color: #ffffff !important; }
-        #tbl-designer-modal button.bg-teal-600 { background: #0d9488 !important; color: #ffffff !important; }
-        #appt-modal button.bg-teal-600 { background: #0d9488 !important; color: #ffffff !important; }
+        #settings-modal button.bg-teal-600, #tbl-designer-modal button.bg-teal-600, #appt-modal button.bg-teal-600 { background: #0d9488 !important; color: #ffffff !important; }
 
-        /* تكبير وتوضيح زر الإغلاق (×) في جميع النوافذ */
-        #settings-modal > div > div:first-child button,
-        #tbl-designer-modal > div > div:first-child button,
-        #appt-modal > div > div:first-child button {
+        /* زر الإغلاق (×) باللون الأسود العريض داخل مستطيل أحمر في جميع النوافذ */
+        [id$="-modal"] > div > div:first-child button {
             background: #ef4444 !important;
-            color: #ffffff !important;
-            width: 34px !important;
+            color: #000000 !important;
+            width: 42px !important;
             height: 34px !important;
-            border-radius: 50% !important;
-            font-size: 22px !important;
+            border-radius: 8px !important;
+            font-size: 24px !important;
+            font-weight: 900 !important;
             line-height: 1 !important;
             display: flex !important;
             align-items: center !important;
             justify-content: center !important;
             cursor: pointer !important;
-            border: 2px solid rgba(255,255,255,0.4) !important;
-            box-shadow: 0 2px 6px rgba(0,0,0,0.25) !important;
+            border: 1.5px solid #991b1b !important;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.25) !important;
+            padding: 0 !important;
+        }
+        [id$="-modal"] > div > div:first-child button:hover {
+            background: #dc2626 !important;
         }
     `;
     document.head.appendChild(style);
