@@ -433,16 +433,14 @@ window.printCustomLabReport = function(v) {
     _origPrintCustom(v);
 };
 
-// اعتراض أمر الطباعة القديم وتوجيهه فوراً للتصميم المخصص
+// اعتراض أمر الطباعة القديم وتوجيهه مباشرة للتصميم المخصص للمريض المفتوح
 const _origWindowPrint = window.print.bind(window);
 window.print = function() {
-    const printEl = document.getElementById('print-area') || document.getElementById('print-section') || document.body;
-    const txt = printEl ? printEl.innerText : '';
-    if (txt.includes('المعدل الطبيعي') || txt.includes('تقرير نتائج') || txt.includes('Ref. Range')) {
+    const resModal = document.querySelector('#results-modal:not(.hidden), #res-modal:not(.hidden), [id*="result"]:not(.hidden)');
+    if (resModal || document.body.classList.contains('printing-report')) {
         const allVisits = JSON.parse(localStorage.getItem('labplus_visits') || '[]');
-        const bcMatch = txt.match(/LP\d+/);
-        let v = bcMatch ? allVisits.find(x => x.barcode === bcMatch[0]) : null;
-        if (!v) v = allVisits.find(x => x.name && txt.includes(x.name)) || allVisits[0];
+        const modalTxt = resModal ? resModal.innerText : document.body.innerText;
+        const v = allVisits.find(x => x.name && modalTxt.includes(x.name)) || allVisits[0];
         if (v) {
             printCustomLabReport(v);
             return;
