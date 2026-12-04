@@ -743,3 +743,12 @@ setTimeout(() => {
     });
 }, 400);
 
+// اعتراض أي استدعاء للإحصائيات وتوجيهه فوراً للوحة الإحصائيات الاحترافية
+const origOpenFeatureForStats = window.openFeature;
+window.openFeature = function(name) {
+    if (name && name.includes('الإحصائيات')) {
+        openStatsScreenDirect('all');
+        return;
+    }
+    if (typeof origOpenFeatureForStats === 'function') origOpenFeatureForStats(name);
+};
