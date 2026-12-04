@@ -405,18 +405,160 @@ window.deleteFixAppt = function(i) {
     setTimeout(run, 300);
 })();
 
-// 9. إصلاح زر مؤقت التحاليل لفتح شاشة المؤقت التنازلي والتنبيه الصوتي مباشرة
-window.openLabTimerDirect = function() {
-    if (typeof injectToolsModals === 'function') injectToolsModals();
-    if (typeof renderTimers === 'function') renderTimers();
-    const m = document.getElementById('timer-modal');
-    if (m) m.classList.remove('hidden');
+// 9. نظام مؤقتات التحاليل المتعددة والمخصصة (Multi Custom Timers)
+window.labActiveTimers = JSON.parse(localStorage.getItem('labplus_active_timers') || '[]');
+
+window.saveTimersState = function() {
+    localStorage.setItem('labplus_active_timers', JSON.stringify(window.labActiveTimers));
 };
 
-document.addEventListener('DOMContentLoaded', () => {
-    document.querySelectorAll('button, a').forEach(el => {
-        if ((el.textContent || '').includes('مؤقت')) {
-            el.setAttribute('onclick', 'openLabTimerDirect()');
+window.openLabTimerDirect = function() {
+    let modal = document.getElementById('timer-modal');
+    if (modal) modal.remove();
+
+    const html = `
+    <div id="timer-modal" class="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-3 overflow-y-auto">
+        <div class="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden my-auto">
+            <div style="background:#eab308;color:#0f172a;" class="px-6 py-4 flex items-center justify-between">
+                <h3 class="font-bold text-lg">⏱️ مؤقتات التحاليل المخصصة | Lab+</h3>
+                <button onclick="document.getElementById('timer-modal').remove()">&times;</button>
+            </div>
+            <div class="p-5 space-y-3 text-xs">
+                <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2.5">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-700 mb-1">اسم المؤقت / التحليل / رقم العينة:</label>
+                        <input id="tm-label" type="text" placeholder="مثال: ESR عينة 12 أو حضانة بكتيريا..." class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white font-bold">
+                    </div>
+
+                    <div>
+                        <span class="block text-[10px] font-bold text-slate-500 mb-1">أوقات سريعة جاهزة:</span>
+                        <div class="grid grid-cols-4 gap-1.5">
+                            <button type="button" onclick="addLabTimerSeconds(300)" style="background:#d97706;color:#fff;" class="font-bold py-1.5 rounded-lg">5 د</button>
+                            <button type="button" onclick="addLabTimerSeconds(600)" style="background:#d97706;color:#fff;" class="font-bold py-1.5 rounded-lg">10 د</button>
+                            <button type="button" onclick="addLabTimerSeconds(900)" style="background:#d97706;color:#fff;" class="font-bold py-1.5 rounded-lg">15 د</button>
+                            <button type="button" onclick="addLabTimerSeconds(3600)" style="background:#d97706;color:#fff;" class="font-bold py-1.5 rounded-lg">60 د</button>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-2.5 rounded-lg border border-slate-200 space-y-2">
+                        <span class="block text-[11px] font-extrabold text-teal-800">🎛️ ضبط مؤقت مخصص (ساعة : دقيقة : ثانية):</span>
+                        <div class="grid grid-cols-3 gap-2 text-center">
+                            <div>
+                                <span class="block text-[10px] text-slate-500">ساعات</span>
+                                <input id="tm-hrs" type="number" min="0" max="48" value="0" class="w-full border border-slate-300 rounded-lg py-1.5 text-center font-bold text-sm">
+                            </div>
+                            <div>
+                                <span class="block text-[10px] text-slate-500">دقائق</span>
+                                <input id="tm-mins" type="number" min="0" max="59" value="5" class="w-full border border-slate-300 rounded-lg py-1.5 text-center font-bold text-sm">
+                            </div>
+                            <div>
+                                <span class="block text-[10px] text-slate-500">ثوانٍ</span>
+                                <input id="tm-secs" type="number" min="0" max="59" value="0" class="w-full border border-slate-300 rounded-lg py-1.5 text-center font-bold text-sm">
+                            </div>
+                        </div>
+                        <button type="button" onclick="addCustomLabTimer()" style="background:#0d9488;color:#ffffff;" class="w-full font-bold py-2.5 rounded-xl shadow text-xs">+ إضافة وتشغيل المؤقت المسمّى</button>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between pt-1">
+                    <span class="font-extrabold text-slate-700">المؤقتات النشطة حالياً (<span id="tm-count">0</span>):</span>
+                    <button type="button" onclick="window.labActiveTimers=[];saveTimersState();renderLabTimersUI();" class="text-red-600 font-bold text-[11px]">مسح الكل</button>
+                </div>
+                <div id="tm-list" class="space-y-2 max-h-56 overflow-y-auto"></div>
+            </div>
+        </div>
+    </div>`;
+    document.body.insertAdjacentHTML('beforeend', html);
+    renderLabTimersUI();
+};
+
+window.addCustomLabTimer = function() {
+    const h = Number(document.getElementById('tm-hrs')?.value || 0);
+    const m = Number(document.getElementById('tm-mins')?.value || 0);
+    const s = Number(document.getElementById('tm-secs')?.value || 0);
+    const totalSec = (h * 3600) + (m * 60) + s;
+    if (totalSec <= 0) { alert('يرجى تحديد وقت أكبر من صفر (ساعة أو دقيقة أو ثانية).'); return; }
+    addLabTimerSeconds(totalSec);
+};
+
+window.addLabTimerSeconds = function(totalSec) {
+    const rawLabel = document.getElementById('tm-label')?.value.trim();
+    const label = rawLabel || ('مؤقت رقم #' + (window.labActiveTimers.length + 1));
+    window.labActiveTimers.unshift({
+        id: Date.now() + Math.random(),
+        label: label,
+        endAt: Date.now() + (totalSec * 1000),
+        alerted: false
+    });
+    saveTimersState();
+    if (document.getElementById('tm-label')) document.getElementById('tm-label').value = '';
+    renderLabTimersUI();
+};
+
+window.renderLabTimersUI = function() {
+    const box = document.getElementById('tm-list');
+    const cnt = document.getElementById('tm-count');
+    if (cnt) cnt.textContent = window.labActiveTimers.length;
+    if (!box) return;
+
+    if (window.labActiveTimers.length === 0) {
+        box.innerHTML = '<p class="text-center text-slate-400 py-4 bg-slate-50 rounded-xl">لا توجد مؤقتات نشطة. اكتب اسم التحليل واضبط الوقت أعلاه لإضافة مؤقت.</p>';
+        return;
+    }
+
+    box.innerHTML = window.labActiveTimers.map((t, idx) => {
+        const rem = Math.max(0, Math.floor((t.endAt - Date.now()) / 1000));
+        const hrs = Math.floor(rem / 3600);
+        const mins = String(Math.floor((rem % 3600) / 60)).padStart(2, '0');
+        const secs = String(rem % 60).padStart(2, '0');
+        const timeStr = hrs > 0 ? `${String(hrs).padStart(2, '0')}:${mins}:${secs}` : `${mins}:${secs}`;
+        const done = rem === 0;
+
+        return `
+        <div class="p-3 rounded-xl border ${done ? 'bg-red-50 border-red-400 animate-pulse' : 'bg-white border-slate-200 shadow-sm'} flex items-center justify-between gap-2">
+            <div>
+                <p class="font-extrabold text-slate-800 text-xs">${t.label}</p>
+                <p class="font-extrabold text-lg ${done ? 'text-red-600' : 'text-teal-700'} mt-0.5" dir="ltr">${done ? '🔔 انتهى الوقت!' : timeStr}</p>
+            </div>
+            <button type="button" onclick="window.labActiveTimers.splice(${idx},1);saveTimersState();renderLabTimersUI();" style="background:#e2e8f0;color:#1e293b;" class="font-bold px-3 py-1.5 rounded-lg text-xs">حذف</button>
+        </div>`;
+    }).join('');
+};
+
+setInterval(() => {
+    let changed = false;
+    window.labActiveTimers.forEach(t => {
+        if (!t.alerted && Date.now() >= t.endAt) {
+            t.alerted = true;
+            changed = true;
+            saveTimersState();
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(880, ctx.currentTime);
+                osc.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.7);
+            } catch (e) {}
+            alert('🔔 تنبيه المختبر: انتهى وقت المؤقت الخاص بـ (' + t.label + ')!');
         }
     });
-});
+    if (document.getElementById('tm-list') && (window.labActiveTimers.length > 0 || changed)) {
+        renderLabTimersUI();
+    }
+}, 1000);
+
+setTimeout(() => {
+    document.querySelectorAll('button, a').forEach(el => {
+        if ((el.textContent || '').includes('مؤقت')) {
+            el.removeAttribute('onclick');
+            el.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                openLabTimerDirect();
+            });
+        }
+    });
+}, 400);
+
