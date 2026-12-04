@@ -167,3 +167,44 @@ setInterval(() => {
         }
     });
 }, 500);
+// حقن قائمة اختيار "الطبيب المحيل" تلقائياً داخل نافذة التسجيل المباشر وربطها بالحفظ
+setInterval(() => {
+    const regModal = document.getElementById('reg-modal');
+    if (regModal && !document.getElementById('reg-ref-doctor-box')) {
+        const doctors = getLabDoctors();
+        const phoneInput = regModal.querySelector('input[type="tel"], input[placeholder*="هاتف"], input[placeholder*="الهاتف"]');
+        const targetContainer = phoneInput ? phoneInput.parentElement : regModal.querySelector('.p-5, .p-6');
+
+        if (targetContainer) {
+            const docSelectHTML = `
+            <div id="reg-ref-doctor-box" style="margin-top:6px;grid-column:span 2;">
+                <label style="display:block;font-size:11px;font-weight:bold;color:#0369a1;margin-bottom:3px;">🩺 الطبيب المحيل (لحساب النسبة تلقائياً):</label>
+                <select id="reg-ref-doctor-select" style="width:100%;border:1px solid #7dd3fc;border-radius:8px;padding:7px 10px;background:#f0f9ff;font-weight:bold;font-size:12px;">
+                    <option value="">-- مراجع مباشر (بدون طبيب محيل) --</option>
+                    ${doctors.map(d => `<option value="${d.name}">${d.name} (${d.spec} - ${d.pct}%)</option>`).join('')}
+                </select>
+            </div>`;
+            targetContainer.insertAdjacentHTML('beforeend', docSelectHTML);
+        }
+    }
+}, 400);
+
+// حفظ اسم الطبيب المختار تلقائياً مع بيانات آخر زيارة مسجلة
+const origSaveVisitForDoc = window.saveNewVisit || window.registerNewPatient;
+document.addEventListener('click', function(e) {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    const txt = (btn.textContent || '').trim();
+    if (txt.includes('حفظ') && document.getElementById('reg-ref-doctor-select')) {
+        const chosenDoc = document.getElementById('reg-ref-doctor-select').value;
+        if (chosenDoc) {
+            setTimeout(() => {
+                const visits = JSON.parse(localStorage.getItem('labplus_visits') || '[]');
+                if (visits.length > 0 && !visits[0].doctor) {
+                    visits[0].doctor = chosenDoc;
+                    localStorage.setItem('labplus_visits', JSON.stringify(visits));
+                }
+            }, 250);
+        }
+    }
+}, true);
