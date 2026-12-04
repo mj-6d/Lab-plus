@@ -323,29 +323,41 @@ window.deleteFixAppt = function(i) {
     `;
     document.head.appendChild(style);
 })();
-// 7. تفعيل شريط البحث العلوي للبحث الفوري عن المرضى والباركود
-(function enableTopPatientSearch() {
-    function initSearch() {
-        const searchInput = document.querySelector('input[placeholder*="ابحث"]');
-        if (!searchInput || document.getElementById('top-search-results')) return;
 
-        // جعل حاوية شريط البحث نسبية لعرض النتائج تحتها مباشرة
-        const parent = searchInput.parentElement;
-        parent.style.position = 'relative';
+// 7. تفعيل شريط البحث العلوي + وضع أيقونة المكبر في الجانب الأيسر
+(function setupTopSearchBar() {
+    function run() {
+        const input = document.querySelector('header input');
+        if (!input || document.getElementById('top-search-results')) return;
 
+        // إعادة تنسيق حاوية البحث لوضع المكبر في الجانب الأيسر داخل الحقل
+        const wrap = input.parentElement;
+        wrap.style.cssText = 'position:relative;display:flex;align-items:center;width:100%;';
+        input.style.cssText = 'width:100%;padding:8px 14px 8px 38px;border:1px solid #cbd5e1;border-radius:12px;background:#f8fafc;font-size:13px;outline:none;';
+
+        // إخفاء أيقونة المكبر القديمة إن وجدت وإضافة أيقونة مكبر أنيقة في اليسار
+        wrap.querySelectorAll('i, svg, span').forEach(el => el.style.display = 'none');
+        const glass = document.createElement('span');
+        glass.innerHTML = '🔍';
+        glass.style.cssText = 'position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:15px;pointer-events:none;opacity:0.7;';
+        wrap.appendChild(glass);
+
+        // إنشاء قائمة النتائج المنسدلة
         const dropdown = document.createElement('div');
         dropdown.id = 'top-search-results';
-        dropdown.style.cssText = 'position:absolute;top:105%;right:0;left:0;background:#ffffff;border:1px solid #cbd5e1;border-radius:12px;box-shadow:0 10px 25px rgba(0,0,0,0.15);z-index:9999;max-height:300px;overflow-y:auto;display:none;padding:6px;';
-        parent.appendChild(dropdown);
+        dropdown.style.cssText = 'position:absolute;top:110%;right:0;left:0;background:#ffffff;border:1px solid #94a3b8;border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,0.2);z-index:99999;max-height:320px;overflow-y:auto;display:none;padding:6px;';
+        wrap.appendChild(dropdown);
 
-        searchInput.addEventListener('input', function() {
-            const q = this.value.trim().toLowerCase();
-            if (!q) {
-                dropdown.style.display = 'none';
-                return;
-            }
-            const allVisits = JSON.parse(localStorage.getItem('labplus_visits') || '[]');
-            const matches = allVisits.filter(v =>
+        const doFilter = () => {
+            const q = input.value.trim().toLowerCase();
+            if (!q) { dropdown.style.display = 'none'; return; }
+
+            // قراءة المرضى من الذاكرة أو المتغير العام
+            let list = [];
+            try { list = JSON.parse(localStorage.getItem('labplus_visits') || '[]'); } catch(e) {}
+            if ((!list || list.length === 0) && typeof visits !== 'undefined') list = visits;
+
+            const matches = list.filter(v =>
                 (v.name || '').toLowerCase().includes(q) ||
                 (v.barcode || '').toLowerCase().includes(q) ||
                 (v.phone || '').includes(q)
@@ -355,27 +367,30 @@ window.deleteFixAppt = function(i) {
                 dropdown.innerHTML = '<p style="text-align:center;color:#64748b;padding:12px;font-size:12px;margin:0;">لا يوجد مريض مطابق لهذا الاسم أو الباركود.</p>';
             } else {
                 dropdown.innerHTML = matches.map(v => `
-                    <div style="padding:8px 10px;border-bottom:1px solid #f1f5f9;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;">
+                    <div style="padding:9px 10px;border-bottom:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;">
                         <div>
-                            <div style="font-weight:bold;color:#0f172a;">${v.name} <span style="color:#64748b;font-weight:normal;">(${v.age} سنة)</span></div>
-                            <div style="font-size:11px;color:#0f766e;">${v.barcode} | ${v.date}</div>
+                            <div style="font-weight:bold;color:#0f172a;">${v.name} <span style="color:#64748b;font-weight:normal;">(${v.age || '-'} سنة)</span></div>
+                            <div style="font-size:11px;color:#0f766e;">${v.barcode || ''} | ${v.date || ''}</div>
                         </div>
                         <div style="display:flex;gap:5px;">
-                            <button type="button" onclick="printCustomLabReport(JSON.parse(localStorage.getItem('labplus_visits')||'[]').find(x=>x.id===${v.id}));document.getElementById('top-search-results').style.display='none';" style="background:#0d9488;color:#fff;border:none;padding:5px 10px;border-radius:6px;font-weight:bold;cursor:pointer;">📄 التقرير</button>
-                            <button type="button" onclick="if(typeof printPatientReceipt==='function')printPatientReceipt(${v.id});document.getElementById('top-search-results').style.display='none';" style="background:#334155;color:#fff;border:none;padding:5px 8px;border-radius:6px;font-weight:bold;cursor:pointer;">🧾 وصل</button>
+                            <button type="button" onclick="const found=(JSON.parse(localStorage.getItem('labplus_visits')||'[]')).find(x=>x.id===${v.id});if(found)printCustomLabReport(found);document.getElementById('top-search-results').style.display='none';" style="background:#0d9488;color:#fff;border:none;padding:6px 10px;border-radius:7px;font-weight:bold;cursor:pointer;">📄 التقرير</button>
+                            <button type="button" onclick="if(typeof printPatientReceipt==='function')printPatientReceipt(${v.id});document.getElementById('top-search-results').style.display='none';" style="background:#334155;color:#fff;border:none;padding:6px 8px;border-radius:7px;font-weight:bold;cursor:pointer;">🧾 وصل</button>
                         </div>
                     </div>
                 `).join('');
             }
             dropdown.style.display = 'block';
-        });
+        };
 
-        // إغلاق القائمة عند الضغط خارجها
-        document.addEventListener('click', function(e) {
-            if (!parent.contains(e.target)) dropdown.style.display = 'none';
+        input.addEventListener('input', doFilter);
+        input.addEventListener('keyup', doFilter);
+        input.addEventListener('focus', doFilter);
+
+        document.addEventListener('click', (e) => {
+            if (!wrap.contains(e.target)) dropdown.style.display = 'none';
         });
     }
 
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initSearch);
-    else initSearch();
+    setTimeout(run, 300);
 })();
+
