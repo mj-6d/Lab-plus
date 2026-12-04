@@ -391,3 +391,32 @@ setInterval(() => {
         });
     }, 500);
 })();
+// 10. إجبار جميع أزرار الطباعة في شاشة النتائج وقائمة المرضى على استخدام التصميم المخصص واسم الدكتور
+window.printReport = function(visitOrId) {
+    const allVisits = JSON.parse(localStorage.getItem('labplus_visits') || '[]');
+    const v = (typeof visitOrId === 'object' && visitOrId !== null)
+        ? visitOrId
+        : allVisits.find(x => Number(x.id) === Number(visitOrId));
+    if (v) printCustomLabReport(v);
+};
+window.printVisitReport = window.printReport;
+window.printLabResult = window.printReport;
+
+// التقاط الضغط على زر "حفظ وطباعة" أو "طباعة التقرير" داخل نافذة النتائج وتوجيهه للتصميم المخصص
+document.addEventListener('click', function(e) {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    const txt = (btn.textContent || '').trim();
+    if (txt.includes('طباعة التقرير') || txt.includes('حفظ وطباعة')) {
+        const resModal = btn.closest('[id*="res"], [id*="result"], .fixed');
+        if (resModal) {
+            setTimeout(() => {
+                const allVisits = JSON.parse(localStorage.getItem('labplus_visits') || '[]');
+                // البحث عن الزيارة المفتوحة حالياً في نافذة النتائج
+                const titleText = resModal.textContent || '';
+                const currentVisit = allVisits.find(v => v.name && titleText.includes(v.name)) || allVisits[0];
+                if (currentVisit) printCustomLabReport(currentVisit);
+            }, 200);
+        }
+    }
+}, true);
