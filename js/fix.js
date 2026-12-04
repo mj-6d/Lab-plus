@@ -1,7 +1,7 @@
 window.getReportDesign = function() {
     return JSON.parse(localStorage.getItem('labplus_report_design') || JSON.stringify({
         themeColor: '#0f766e', paperSize: 'A4', labNameSize: '20', patientSize: '13',
-        doctorSize: '12', resultSize: '13', headerAlign: 'right', signAlign: 'left',
+        doctorSize: '12', resultSize: '13', logoSize: '60', headerAlign: 'right', signAlign: 'left',
         subTitleEn: 'Al-Batoul Laboratory for Pathological & Hormonal Analyses',
         directorTitle: 'مدير المختبر / المحلل المختص',
         footerNote: 'يُرجى عرض النتائج على الطبيب المختص للتقييم السريري.',
@@ -71,6 +71,12 @@ window.openSettingsScreen = function() {
                     <input id="rp-note" type="text" value="${d.footerNote}" placeholder="الملاحظة السفلية" class="w-full border rounded-lg px-2.5 py-1.5 bg-white">
                     <div class="grid grid-cols-2 gap-2 bg-white p-2 rounded-lg border">
                         <div><span class="block text-[10px] font-bold">🖼️ شعار المختبر:</span><input type="file" accept="image/*" onchange="uploadReportAsset(event,'logoImg')" class="text-[10px] w-full"></div>
+                                              <div class="grid grid-cols-3 gap-2 bg-white p-2 rounded-lg border">
+                        <div><span class="block text-[10px] font-bold">🖼️ شعار المختبر:</span><input type="file" accept="image/*" onchange="uploadReportAsset(event,'logoImg')" class="text-[10px] w-full"></div>
+                        <div><span class="block text-[10px] font-bold">📏 حجم اللوجو (px):</span><input id="rp-sz-logo" type="number" min="30" max="150" value="${d.logoSize || 60}" class="w-full border rounded px-1 py-1 text-center font-bold"></div>
+                        <div><span class="block text-[10px] font-bold">✍️ صورة التوقيع:</span><input type="file" accept="image/*" onchange="uploadReportAsset(event,'signImg')" class="text-[10px] w-full"></div>
+                    </div>
+                    
                         <div><span class="block text-[10px] font-bold">✍️ صورة التوقيع:</span><input type="file" accept="image/*" onchange="uploadReportAsset(event,'signImg')" class="text-[10px] w-full"></div>
                     </div>
                     <div class="flex flex-wrap gap-3 font-bold">
