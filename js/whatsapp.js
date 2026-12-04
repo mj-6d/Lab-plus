@@ -110,12 +110,100 @@ window.sendWhatsAppNow = function() {
     window.open(url, '_blank');
 };
 
-window.openPdfForWhatsApp = function() {
+window.openPdfForWhatsApp = async function() {
     const vid = Number(document.getElementById('wa-visit-select')?.value);
     const allVisits = JSON.parse(localStorage.getItem('labplus_visits') || '[]');
     const v = allVisits.find(x => Number(x.id) === vid);
-    if (v && typeof printCustomLabReport === 'function') {
-        printCustomLabReport(v);
+    if (!v) return;
+
+    const btn = document.querySelector('button[onclick="openPdfForWhatsApp()"]');
+    const origText = btn ? btn.textContent : '';
+    if (btn) btn.textContent = '⏳ جاري تجهيز التقرير...';
+
+    try {
+        const s = JSON.parse(localStorage.getItem('labplus_settings') || '{"labName":"مختبر البتول للتحليلات المرضية والهرمونات","address":"العراق - ذي قار - الغراف","phone":"07800000000"}');
+        const d = (typeof getReportDesign === 'function') ? getReportDesign() : { themeColor: '#0f766e', labNameSize: '20', patientSize: '13', doctorSize: '12', resultSize: '13', logoSize: '60', subTitleEn: 'Laboratory Report', directorTitle: 'مدير المختبر', footerNote: '' };
+        const panels = (typeof compoundPanels !== 'undefined') ? compoundPanels : {};
+
+        let rowsHTML = '';
+        (v.tests || []).forEach(t => {
+            if (panels[t.code]) {
+                rowsHTML += `<tr style="background:${d.themeColor}15;"><td colspan="4" style="padding:8px;font-weight:800;color:${d.themeColor};text-align:left;">${t.name}</td></tr>`;
+                panels[t.code].forEach(sub => {
+                    const val = v.results?.[sub.code] || '';
+                    if (val) rowsHTML += `<tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:6px 14px;text-align:left;">${sub.name}</td><td style="padding:6px;text-align:center;font-weight:800;">${val}</td><td style="padding:6px;text-align:center;">${sub.unit}</td><td style="padding:6px;text-align:center;">${sub.range}</td></tr>`;
+                });
+            } else {
+                const val = v.results?.[t.code] || '-';
+                const range = (typeof getEffectiveRange === 'function') ? getEffectiveRange(t, v.gender) : (t.range || '-');
+                rowsHTML += `<tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:8px;text-align:left;font-weight:bold;">${t.name}</td><td style="padding:8px;text-align:center;font-weight:800;color:${d.themeColor};">${val}</td><td style="padding:8px;text-align:center;">${t.unit}</td><td style="padding:8px;text-align:center;">${range}</td></tr>`;
+            }
+        });
+
+        // بناء حاوية التقرير المخفية لتصويرها بدقة عالية
+        const container = document.createElement('div');
+        container.style.cssText = 'position:fixed;left:-9999px;top:0;width:794px;background:#ffffff;padding:36px;font-family:Tahoma,sans-serif;color:#1e293b;direction:rtl;';
+        container.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid ${d.themeColor};padding-bottom:12px;margin-bottom:16px;">
+                <div style="display:flex;align-items:center;gap:12px;">
+                    ${d.logoImg ? `<img src="${d.logoImg}" style="height:${d.logoSize||60}px;width:${d.logoSize||60}px;object-fit:contain;">` : ''}
+                    <div>
+                        <h2 style="margin:0;color:${d.themeColor};font-size:${d.labNameSize||20}px;">${s.labName}</h2>
+                        <p style="margin:2px 0;font-size:11px;color:#475569;">${d.subTitleEn || ''}</p>
+                        <p style="margin:0;font-size:11px;color:#64748b;">${s.address} | ${s.phone}</p>
+                    </div>
+                </div>
+                <div style="background:${d.themeColor};color:#fff;padding:6px 14px;border-radius:8px;font-weight:bold;">Lab+</div>
+            </div>
+            <div style="background:#f8fafc;border:1px solid #cbd5e1;border-right:4px solid ${d.themeColor};border-radius:8px;padding:12px;margin-bottom:16px;display:flex;justify-content:space-between;font-size:${d.patientSize||13}px;">
+                <div><strong>المريض:</strong> ${v.name} | <strong>العمر:</strong> ${v.age} | <strong>الجنس:</strong> ${v.gender}</div>
+                <div><strong>التاريخ:</strong> ${v.date} | <strong>الرمز:</strong> ${v.barcode}</div>
+            </div>
+            <table dir="ltr" style="width:100%;border-collapse:collapse;margin-bottom:24px;font-size:${d.resultSize||13}px;">
+                <thead><tr style="background:${d.themeColor};color:#fff;">
+                    <th style="padding:8px;text-align:left;">Test Name</th>
+                    <th style="padding:8px;text-align:center;">Result</th>
+                    <th style="padding:8px;text-align:center;">Unit</th>
+                    <th style="padding:8px;text-align:center;">Ref. Range</th>
+                </tr></thead>
+                <tbody>${rowsHTML}</tbody>
+            </table>
+            <div style="border-top:1px solid #cbd5e1;padding-top:14px;display:flex;justify-content:space-between;align-items:flex-end;font-size:${d.doctorSize||12}px;">
+                <div>${d.footerNote || ''}</div>
+                <div style="text-align:center;">
+                    ${d.signImg ? `<img src="${d.signImg}" style="height:45px;display:block;margin:0 auto 4px;">` : '<div style="height:30px;"></div>'}
+                    <div style="border-top:1px dashed #64748b;padding-top:4px;min-width:140px;font-weight:bold;">${d.directorTitle || 'مدير المختبر'}</div>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(container);
+
+        const canvas = await html2canvas(container, { scale: 2, useCORS: true });
+        document.body.removeChild(container);
+
+        canvas.toBlob(async function(blob) {
+            const fileName = 'Report_' + (v.name || 'Patient').replace(/\s+/g, '_') + '.png';
+            const file = new File([blob], fileName, { type: 'image/png' });
+
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                await navigator.share({
+                    files: [file],
+                    title: 'تقرير مختبر - ' + v.name,
+                    text: 'تقرير نتائج التحاليل من ' + s.labName
+                });
+            } else {
+                // في حال الفتح من كمبيوتر قديم، يتم تنزيل التقرير كصورة عالية الدقة
+                const link = document.createElement('a');
+                link.download = fileName;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+                alert('✅ تم حفظ التقرير كصورة عالية الدقة على جهازك؛ يمكنك إرفاقها في واتساب مباشرة!');
+            }
+            if (btn) btn.textContent = origText;
+        }, 'image/png');
+    } catch (e) {
+        if (btn) btn.textContent = origText;
+        if (typeof printCustomLabReport === 'function') printCustomLabReport(v);
     }
 };
 
