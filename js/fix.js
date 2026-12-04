@@ -561,4 +561,83 @@ setTimeout(() => {
         }
     });
 }, 400);
+// 10. تشغيل نافذة الإحصائيات المتكاملة من القائمة الجانبية
+window.openStatsScreenDirect = function() {
+    let modal = document.getElementById('stats-modal');
+    if (modal) modal.remove();
+
+    const visitsList = JSON.parse(localStorage.getItem('labplus_visits') || '[]');
+    const today = new Date().toISOString().split('T')[0];
+
+    const todayVisits = visitsList.filter(v => v.date === today);
+    const todayRev = todayVisits.reduce((s, v) => s + (Number(v.finalTotal) || 0), 0);
+    const totalRev = visitsList.reduce((s, v) => s + (Number(v.finalTotal) || 0), 0);
+    const completed = visitsList.filter(v => v.status === 'Completed').length;
+    const pending = visitsList.length - completed;
+
+    // حساب أكثر التحاليل طلباً
+    const testCounts = {};
+    visitsList.forEach(v => {
+        (v.tests || []).forEach(t => {
+            testCounts[t.name] = (testCounts[t.name] || 0) + 1;
+        });
+    });
+    const topTests = Object.entries(testCounts).sort((a, b) => b[1] - a[1]).slice(0, 5);
+
+    const html = `
+    <div id="stats-modal" class="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-3 overflow-y-auto">
+        <div class="bg-white rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden my-auto">
+            <div style="background:#0f766e;color:#ffffff;" class="px-6 py-4 flex items-center justify-between">
+                <h3 class="font-bold text-lg">📊 الإحصائيات وتقارير الأداء | Lab+</h3>
+                <button onclick="document.getElementById('stats-modal').remove()">&times;</button>
+            </div>
+            <div class="p-5 space-y-3 text-xs max-h-[80vh] overflow-y-auto">
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div class="bg-teal-50 border border-teal-200 p-3 rounded-xl">
+                        <span class="text-slate-500 block">إيرادات اليوم:</span>
+                        <strong class="text-base text-teal-800">${todayRev.toLocaleString()} د.ع</strong>
+                    </div>
+                    <div class="bg-sky-50 border border-sky-200 p-3 rounded-xl">
+                        <span class="text-slate-500 block">إجمالي الإيرادات الكلية:</span>
+                        <strong class="text-base text-sky-800">${totalRev.toLocaleString()} د.ع</strong>
+                    </div>
+                    <div class="bg-emerald-50 border border-emerald-200 p-3 rounded-xl">
+                        <span class="text-slate-500 block">الزيارات المكتملة:</span>
+                        <strong class="text-base text-emerald-700">${completed} من ${visitsList.length}</strong>
+                    </div>
+                    <div class="bg-amber-50 border border-amber-200 p-3 rounded-xl">
+                        <span class="text-slate-500 block">قيد الانتظار:</span>
+                        <strong class="text-base text-amber-700">${pending} مراجع</strong>
+                    </div>
+                </div>
+
+                <div class="bg-slate-50 border border-slate-200 p-3.5 rounded-xl space-y-2">
+                    <p class="font-extrabold text-slate-700">🏆 أكثر 5 تحاليل طلباً في المختبر:</p>
+                    ${topTests.length === 0 ? '<p class="text-slate-400 text-center py-2">لا توجد بيانات تحاليل كافية بعد.</p>' :
+                    topTests.map(([name, cnt], i) => `
+                        <div class="flex justify-between items-center bg-white p-2 rounded-lg border border-slate-100">
+                            <span class="font-bold text-slate-800">${i + 1}. ${name}</span>
+                            <span class="bg-teal-100 text-teal-800 font-extrabold px-2.5 py-0.5 rounded-full">${cnt} مرة</span>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+        </div>
+    </div>`;
+    document.body.insertAdjacentHTML('beforeend', html);
+};
+
+// ربط زر الإحصائيات في القائمة الجانبية بقوة
+setTimeout(() => {
+    document.querySelectorAll('button, a').forEach(el => {
+        if ((el.textContent || '').includes('الإحصائيات')) {
+            el.removeAttribute('onclick');
+            el.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                openStatsScreenDirect();
+            });
+        }
+    });
+}, 400);
 
