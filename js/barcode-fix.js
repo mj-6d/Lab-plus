@@ -88,3 +88,43 @@ setInterval(() => {
         }
     });
 }, 400);
+// رسم خطوط الباركود الرسومية تلقائياً داخل ورقة النتائج عند الطباعة
+window.generateBarcodeSVGString = function(code) {
+    const clean = String(code || 'LP000000').trim();
+    let bars = '';
+    let x = 4;
+    for (let i = 0; i < clean.length; i++) {
+        const c = clean.charCodeAt(i);
+        const w1 = (c % 3) + 1.4;
+        const w2 = ((c >> 2) % 2) + 1.4;
+        bars += `<rect x="${x}" y="0" width="${w1}" height="28" fill="#0f172a"/>`;
+        x += w1 + 1.8;
+        bars += `<rect x="${x}" y="0" width="${w2}" height="28" fill="#0f172a"/>`;
+        x += w2 + 2.2;
+    }
+    return `<div style="display:inline-flex;flex-direction:column;align-items:center;margin-top:4px;">
+        <svg width="${x + 4}" height="30" viewBox="0 0 ${x + 4} 30">${bars}</svg>
+        <span style="font-family:monospace;font-size:10px;font-weight:bold;letter-spacing:1px;color:#0f172a;" dir="ltr">${clean}</span>
+    </div>`;
+};
+
+const _origWinOpenForBarcode = window.open;
+window.open = function(url, target, features) {
+    const win = _origWinOpenForBarcode.apply(this, arguments);
+    if (win && win.document) {
+        const origWrite = win.document.write.bind(win.document);
+        win.document.write = function(htmlStr) {
+            const d = (typeof getReportDesign === 'function') ? getReportDesign() : { showBarcode: true };
+            if (d.showBarcode !== false && typeof htmlStr === 'string' && htmlStr.includes('LP')) {
+                const match = htmlStr.match(/LP\d+/);
+                if (match) {
+                    const bcSvg = generateBarcodeSVGString(match[0]);
+                    // وضع رسم الباركود بجانب رقم العينة أو الرمز في التقرير
+                    htmlStr = htmlStr.replace(match[0], bcSvg);
+                }
+            }
+            return origWrite(htmlStr);
+        };
+    }
+    return win;
+};
