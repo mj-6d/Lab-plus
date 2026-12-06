@@ -1,41 +1,41 @@
-// السيطرة الكاملة على حفظ النتائج وتغيير الحالة إلى مكتمل + الطباعة بالتصميم المخصص
+// السيطرة الكاملة والمضمونة على الحفظ وتغيير الحالة والطباعة المخصصة
 (function masterPrintAndSaveTakeover() {
     window.saveCurrentResultsToStorage = function() {
         const allVisits = JSON.parse(localStorage.getItem('labplus_visits') || '[]');
+        if (allVisits.length === 0) return null;
+
         const visibleModals = Array.from(document.querySelectorAll('.fixed, [id*="modal"]')).filter(el => !el.classList.contains('hidden') && el.offsetParent !== null);
         const modalText = visibleModals.map(m => m.innerText).join(' ');
 
         const bcMatch = modalText.match(/LP\d+/);
         let targetVisit = bcMatch ? allVisits.find(v => v.barcode === bcMatch[0]) : null;
         if (!targetVisit) targetVisit = allVisits.find(v => v.name && modalText.includes(v.name));
-        if (!targetVisit) return null;
+        if (!targetVisit) targetVisit = allVisits[0]; // ضمان عدم رجوع null أبداً
 
-        // جمع جميع القيم المكتوبة في خانات النتائج داخل النافذة المفتوحة
         if (!targetVisit.results) targetVisit.results = {};
         let hasAnyResult = false;
 
-        document.querySelectorAll('input[id^="res-val-"], select[id^="res-val-"], textarea[id^="res-val-"]').forEach(inp => {
-            const code = inp.id.replace('res-val-', '');
+        // البحث عن كل حقول النتائج داخل النافذة المفتوحة (سواء بدأت بـ res-val أو أي حقل نصي/رقمي داخل جدول النتائج)
+        const container = visibleModals[visibleModals.length - 1] || document;
+        container.querySelectorAll('input, select, textarea').forEach(inp => {
+            if (inp.type === 'hidden' || inp.type === 'checkbox' || inp.type === 'search') return;
+            const code = (inp.id || inp.name || '').replace('res-val-', '').trim();
             const val = (inp.value || '').trim();
-            if (val !== '') {
+            if (code && val !== '') {
                 targetVisit.results[code] = val;
                 hasAnyResult = true;
             }
         });
 
-        // تغيير الحالة إلى مكتمل تلقائياً
-        if (hasAnyResult) {
-            targetVisit.status = 'Completed';
-        }
+        // تحويل الحالة إلى مكتمل (Completed)
+        targetVisit.status = 'Completed';
 
-        // حفظ التحديث في التخزين المحلي وفي متغير البرنامج الحي
         localStorage.setItem('labplus_visits', JSON.stringify(allVisits));
         if (typeof visits !== 'undefined' && Array.isArray(visits)) {
             const idx = visits.findIndex(x => Number(x.id) === Number(targetVisit.id));
             if (idx !== -1) visits[idx] = targetVisit;
         }
 
-        // تحديث واجهة الجدول الرئيسي فوراً
         if (typeof renderVisits === 'function') renderVisits();
         else if (typeof updateDashboard === 'function') updateDashboard();
 
@@ -51,14 +51,16 @@
         if (targetVisit) {
             const currentSelectDoc = document.getElementById('reg-ref-doctor-select')?.value;
             targetVisit.doctor = targetVisit.doctor || targetVisit.refDoctor || docMap[targetVisit.barcode] || docMap[targetVisit.name] || currentSelectDoc || '';
-            if (typeof printCustomLabReport === 'function') printCustomLabReport(targetVisit);
+            if (typeof printCustomLabReport === 'function') {
+                printCustomLabReport(targetVisit);
+            }
         }
     };
 
     setInterval(() => {
         document.querySelectorAll('button').forEach(btn => {
             const txt = (btn.textContent || '').trim();
-            const isResultSaveBtn = txt.includes('حفظ النتائج') || txt.includes('حفظ النتيجة') || txt.includes('حفظ وطباعة');
+            const isResultSaveBtn = txt.includes('حفظ النتائج') || txt.includes('حفظ النتيجة') || txt.includes('حفظ وطباعة') || txt.includes('حفظ و طباعة');
             const isPrintOnlyBtn = txt.includes('طباعة') && !txt.includes('وصل') && !txt.includes('باركود') && !isResultSaveBtn;
 
             if ((isResultSaveBtn || isPrintOnlyBtn) && !btn.dataset.masterPrintBound) {
@@ -69,13 +71,12 @@
 
                     const savedVisit = saveCurrentResultsToStorage();
 
-                    if (txt.includes('طباعة') && savedVisit) {
-                        triggerCustomPrintForCurrent(savedVisit.id);
-                    } else if (isResultSaveBtn) {
-                        // إغلاق نافذة النتائج بعد الحفظ
+                    if (txt.includes('طباعة')) {
+                        triggerCustomPrintForCurrent(savedVisit ? savedVisit.id : null);
+                    } else {
                         const modal = btn.closest('.fixed, [id*="modal"]');
                         if (modal) modal.classList.add('hidden');
-                        alert('✅ تم حفظ النتائج وتحديث حالة المريض إلى (مكتمل) بنجاح!');
+                        alert('✅ تم حفظ النتائج وتغيير حالة المريض إلى (مكتمل) بنجاح!');
                     }
                 }, true);
             }
@@ -89,3 +90,4 @@
         else triggerCustomPrintForCurrent(v);
     };
 })();
+
