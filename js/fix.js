@@ -87,7 +87,7 @@ window.openSettingsScreen = function() {
                         <span class="block text-[10px] font-bold text-slate-700">📊 تصميم جدول النتائج (10 قوالب + مخصص):</span>
                         <select id="rp-tbl-style" class="w-full border rounded-lg px-2 py-1.5 bg-slate-50 font-bold">
                             <option value="custom" ${d.tableStyle==='custom'?'selected':''}>★ تصميمي الخاص المخصص (Custom)</option>
-                            <option value="batoul" ${d.tableStyle==='batoul'?'selected':''}>★ 11. تصميم مختبر البتول الرسمي (كحلي وذهبي مزدوج)</option>   
+                            <option value="batoul" ${d.tableStyle==='batoul'?'selected':''}>1د1. تصميم مختبر البتول الرسمي (كحلي وذهبي مزدوج)</option>   
                             <option value="1" ${d.tableStyle==='1'?'selected':''}>1. كلاسيكي ملون</option>
                             <option value="2" ${d.tableStyle==='2'?'selected':''}>2. شبكي كامل</option>
                             <option value="3" ${d.tableStyle==='3'?'selected':''}>3. عصري نظيف</option>
@@ -105,7 +105,12 @@ window.openSettingsScreen = function() {
                     <input id="rp-director" type="text" value="${d.directorTitle}" placeholder="صفة الموقع" class="w-full border rounded-lg px-2.5 py-1.5 bg-white">
                     <input id="rp-note" type="text" value="${d.footerNote}" placeholder="الملاحظة السفلية" class="w-full border rounded-lg px-2.5 py-1.5 bg-white">
                     <div class="grid grid-cols-3 gap-1.5 bg-white p-2 rounded-lg border">
-                        <div><span class="block text-[9px] font-bold">🖼️ شعار المختبر</span><input type="file" accept="image/*" onchange="uploadReportAsset(event,'logoImg')" class="text-[9px] w-full"></div>
+                        <div>
+    <span class="block text-[9px] font-bold">🖼️ شعار المختبر</span>
+    <input type="file" accept="image/*" onchange="uploadReportAsset(event,'logoImg')" class="text-[9px] w-full">
+    ${d.logoImg ? `<button type="button" onclick="removeReportAsset('logoImg')" style="background:#ef4444;color:#fff;padding:2px 6px;border-radius:4px;font-size:9px;margin-top:3px;width:100%;font-weight:bold;">🗑️ إزالة اللوجو</button>` : ''}
+</div>
+
                         <div><span class="block text-[9px] font-bold">📏 حجم اللوجو</span><input id="rp-sz-logo" type="number" value="${d.logoSize||60}" class="w-full border rounded px-1 py-1 text-center font-bold"></div>
                         <div><span class="block text-[9px] font-bold">✍️ التوقيع</span><input type="file" accept="image/*" onchange="uploadReportAsset(event,'signImg')" class="text-[9px] w-full"></div>
                     </div>
