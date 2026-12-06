@@ -77,6 +77,7 @@ window.openSettingsScreen = function() {
                         <span class="block text-[10px] font-bold text-slate-700">📊 تصميم جدول النتائج (10 قوالب + مخصص):</span>
                         <select id="rp-tbl-style" class="w-full border rounded-lg px-2 py-1.5 bg-slate-50 font-bold">
                             <option value="custom" ${d.tableStyle==='custom'?'selected':''}>★ تصميمي الخاص المخصص (Custom)</option>
+                            <option value="batoul" ${d.tableStyle==='batoul'?'selected':''}>★ 11. تصميم مختبر البتول الرسمي (كحلي وذهبي مزدوج)</option>   
                             <option value="1" ${d.tableStyle==='1'?'selected':''}>1. كلاسيكي ملون</option>
                             <option value="2" ${d.tableStyle==='2'?'selected':''}>2. شبكي كامل</option>
                             <option value="3" ${d.tableStyle==='3'?'selected':''}>3. عصري نظيف</option>
@@ -180,6 +181,56 @@ window.saveFixSettings = function() {
 };
 window.printCustomLabReport = function(v) {
     if (!v) return;
+        const dCheck = getReportDesign();
+    if (dCheck.tableStyle === 'batoul') {
+        const s = JSON.parse(localStorage.getItem('labplus_settings') || '{"labName":"مختبر البتول للتحليلات المرضية والهرمونات","address":"العراق - ذي قار - الغراف","phone":"07800000000"}');
+        const panels = (typeof compoundPanels !== 'undefined') ? compoundPanels : {};
+        const docMap = JSON.parse(localStorage.getItem('labplus_visit_doctors') || '{}');
+        const rawDoc = v.doctor || v.refDoctor || docMap[v.barcode] || docMap[v.name] || '';
+        const cleanDoc = rawDoc.replace(/^د\.?\s*/, '').trim();
+        const doctorFormatted = cleanDoc ? `الدكتور ${cleanDoc} المحترم` : 'مراجع مباشر';
+        const isLeft = dCheck.testNameDir !== 'rtl';
+        const nameAlign = isLeft ? 'left' : 'right';
+
+        let rowsHTML = '';
+        let rowCount = 0;
+        (v.tests || []).forEach(t => {
+            if (panels[t.code]) {
+                rowsHTML += `<tr style="background:#e2e8f0;"><td colspan="4" style="padding:7px 12px;font-weight:800;color:#0c243c;text-align:${nameAlign};border-bottom:1px solid #cbd5e1;">${t.name}</td></tr>`;
+                rowCount++;
+                panels[t.code].forEach(sub => {
+                    const val = document.getElementById(`res-val-${sub.code}`)?.value.trim() || v.results?.[sub.code] || '';
+                    if (val) {
+                        const bg = rowCount % 2 === 1 ? '#f0f7fa' : '#ffffff';
+                        rowsHTML += `<tr style="background:${bg};"><td style="padding:7px 12px;border-bottom:1px solid #cbd5e1;border-left:1px solid #cbd5e1;text-align:${nameAlign};padding-${nameAlign}:18px;font-weight:600;">${sub.name}</td><td style="padding:7px 8px;border-bottom:1px solid #cbd5e1;border-left:1px solid #cbd5e1;text-align:center;font-weight:800;color:#0c243c;">${val}</td><td style="padding:7px 8px;border-bottom:1px solid #cbd5e1;border-left:1px solid #cbd5e1;text-align:center;color:#334155;">${sub.unit}</td><td style="padding:7px 8px;border-bottom:1px solid #cbd5e1;text-align:center;color:#334155;">${sub.range}</td></tr>`;
+                        rowCount++;
+                    }
+                });
+            } else {
+                const val = document.getElementById(`res-val-${t.code}`)?.value.trim() || v.results?.[t.code] || '-';
+                const range = (typeof getEffectiveRange === 'function') ? getEffectiveRange(t, v.gender) : (t.range || '-');
+                const bg = rowCount % 2 === 1 ? '#f0f7fa' : '#ffffff';
+                rowsHTML += `<tr style="background:${bg};"><td style="padding:8px 12px;border-bottom:1px solid #cbd5e1;border-left:1px solid #cbd5e1;text-align:${nameAlign};font-weight:700;color:#0f172a;">${t.name}</td><td style="padding:8px 8px;border-bottom:1px solid #cbd5e1;border-left:1px solid #cbd5e1;text-align:center;font-weight:800;color:#0c243c;font-size:1.05em;">${val}</td><td style="padding:8px 8px;border-bottom:1px solid #cbd5e1;border-left:1px solid #cbd5e1;text-align:center;color:#334155;">${t.unit}</td><td style="padding:8px 8px;border-bottom:1px solid #cbd5e1;text-align:center;color:#334155;">${range}</td></tr>`;
+                rowCount++;
+            }
+        });
+        while (rowCount < 8) {
+            const bg = rowCount % 2 === 1 ? '#f0f7fa' : '#ffffff';
+            rowsHTML += `<tr style="background:${bg};height:28px;"><td style="border-bottom:1px solid #e2e8f0;border-left:1px solid #cbd5e1;"></td><td style="border-bottom:1px solid #e2e8f0;border-left:1px solid #cbd5e1;"></td><td style="border-bottom:1px solid #e2e8f0;border-left:1px solid #cbd5e1;"></td><td style="border-bottom:1px solid #e2e8f0;"></td></tr>`;
+            rowCount++;
+        }
+                const wmSz = dCheck.watermarkSize || 280;
+        const wmOp = dCheck.watermarkOpacity || '0.06';
+        const wmHTML = dCheck.showWatermark ? (dCheck.logoImg ? `<img src="${dCheck.logoImg}" style="position:fixed;top:52%;left:50%;transform:translate(-50%,-50%);width:${wmSz}px;opacity:${wmOp};pointer-events:none;z-index:0;">` : `<div style="position:fixed;top:52%;left:50%;transform:translate(-50%,-50%) rotate(-15deg);font-size:52px;font-weight:900;color:#0c243c;opacity:${wmOp};pointer-events:none;white-space:nowrap;">${s.labName}</div>`) : '';
+        const defaultMicroscopeSVG = `<svg viewBox="0 0 64 64" width="54" height="54" fill="none" stroke="#c59b27" stroke-width="2.5"><path d="M24 12h10v16H24z"/><path d="M29 8v4M22 28h14M34 22c8 0 12 6 12 14s-4 14-12 14H18"/><path d="M14 54h36v4H14zM20 38h14"/></svg>`;
+        const logoContent = dCheck.logoImg ? `<img src="${dCheck.logoImg}" style="height:${dCheck.logoSize||62}px;width:${dCheck.logoSize||62}px;object-fit:contain;border-radius:10px;background:#fff;padding:3px;">` : defaultMicroscopeSVG;
+
+        const win = window.open('', '_blank');
+        win.document.write(`<html lang="ar" dir="rtl"><head><title>تقرير - ${v.name}</title><style>@page{size:${dCheck.paperSize||'A4'};margin:8mm;}body{font-family:'Segoe UI',Tahoma,sans-serif;color:#0f172a;margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact;}</style></head><body>${wmHTML}<div style="position:relative;z-index:1;min-height:95vh;display:flex;flex-direction:column;justify-content:space-between;"><div><div style="background:linear-gradient(135deg,#0c243c 0%,#163a5f 100%);color:#ffffff;border-bottom:4px solid #c59b27;padding:16px 22px;border-radius:10px 10px 0 0;display:flex;justify-content:space-between;align-items:center;"><div style="text-align:right;"><h1 style="margin:0;font-size:${dCheck.labNameSize||22}px;font-weight:900;color:#ffffff;">${s.labName}</h1><p style="margin:4px 0 0;font-size:10.5px;color:#e2e8f0;letter-spacing:0.8px;font-weight:600;" dir="ltr">${dCheck.subTitleEn||'AL-BATOUL LABORATORY FOR PATHOLOGICAL ANALYSES & HORMONES'}</p></div><div style="display:flex;align-items:center;gap:14px;"><div style="width:6px;height:68px;background:#c59b27;transform:skewX(-22deg);"></div><div style="width:14px;height:68px;background:#1e4e79;transform:skewX(-22deg);border-left:2px solid #c59b27;"></div><div>${logoContent}</div></div></div><div style="background:#eef4f8;border:1px solid #cbd5e1;border-radius:12px;padding:12px 16px;margin:14px 0;display:grid;grid-template-columns:1fr 1fr;gap:10px 24px;font-size:${dCheck.patientSize||12.5}px;"><div style="display:flex;justify-content:space-between;border-bottom:1px dashed #94a3b8;padding-bottom:4px;"><span style="font-weight:800;color:#0c243c;">اسم المريض:</span><span style="font-weight:800;">${v.name}</span><span style="font-weight:700;color:#475569;font-size:11px;" dir="ltr">Patient Name</span></div><div style="display:flex;justify-content:space-between;border-bottom:1px dashed #94a3b8;padding-bottom:4px;"><span style="font-weight:800;color:#0c243c;">الطبيب المعالج:</span><span style="font-weight:800;color:#0f766e;">${doctorFormatted}</span><span style="font-weight:700;color:#475569;font-size:11px;" dir="ltr">Referring Dr.</span></div><div style="display:flex;justify-content:space-between;border-bottom:1px dashed #94a3b8;padding-bottom:4px;"><span style="font-weight:800;color:#0c243c;">العمر والجنس:</span><span style="font-weight:700;">${v.age} سنة / ${v.gender}</span><span style="font-weight:700;color:#475569;font-size:11px;" dir="ltr">Age & Gender</span></div><div style="display:flex;justify-content:space-between;border-bottom:1px dashed #94a3b8;padding-bottom:4px;"><span style="font-weight:800;color:#0c243c;">رقم العينة:</span><span style="font-weight:800;" dir="ltr">${v.barcode||'-'}</span><span style="font-weight:700;color:#475569;font-size:11px;" dir="ltr">Sample ID</span></div><div style="display:flex;justify-content:space-between;grid-column:1 / -1;"><span style="font-weight:800;color:#0c243c;">تاريخ الفحص:</span><span style="font-weight:700;" dir="ltr">${v.date||'-'}</span><span style="font-weight:700;color:#475569;font-size:11px;" dir="ltr">Report Date</span></div></div><div style="border:1.5px solid #0c243c;border-radius:12px;overflow:hidden;margin-bottom:16px;"><table dir="ltr" style="width:100%;border-collapse:collapse;font-size:${dCheck.resultSize||13}px;"><thead><tr style="background:linear-gradient(180deg,#163a5f 0%,#0c243c 100%);color:#ffffff;"><th style="padding:9px 12px;text-align:${nameAlign};border-right:1px solid #334155;">Test Name<br><span style="font-size:11px;color:#e2e8f0;font-weight:normal;">(اسم الفحص)</span></th><th style="padding:9px 8px;text-align:center;border-right:1px solid #334155;">Result<br><span style="font-size:11px;color:#e2e8f0;font-weight:normal;">(النتيجة)</span></th><th style="padding:9px 8px;text-align:center;border-right:1px solid #334155;">Unit<br><span style="font-size:11px;color:#e2e8f0;font-weight:normal;">(الوحدة)</span></th><th style="padding:9px 8px;text-align:center;">Normal Range<br><span style="font-size:11px;color:#e2e8f0;font-weight:normal;">(المعدل الطبيعي)</span></th></tr></thead><tbody>${rowsHTML}</tbody></table></div></div><div><div style="display:flex;justify-content:space-between;align-items:flex-end;padding:0 16px 12px;"><div style="font-size:11px;color:#475569;max-width:55%;">${dCheck.footerNote||''}</div><div style="display:flex;align-items:center;gap:12px;"><div style="text-align:center;">${dCheck.signImg?`<img src="${dCheck.signImg}" style="height:42px;display:block;margin:0 auto 2px;">`:'<div style="height:28px;"></div>'}<div style="border-top:1.5px solid #0c243c;padding-top:4px;font-weight:800;font-size:12px;color:#0c243c;">توقيع وختم المختبر</div><div style="font-size:10px;color:#475569;font-weight:700;">Lab Signature & Stamp</div></div><div style="width:54px;height:54px;border:2px double #94a3b8;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;color:#94a3b8;font-weight:bold;">STAMP</div></div></div><div style="border-top:2px solid #0c243c;padding-top:8px;text-align:center;font-size:11px;color:#0c243c;font-weight:700;"><span>Address (العنوان): ${s.address}</span> &nbsp;|&nbsp; <span>Phone (الهاتف): <span dir="ltr">${s.phone}</span></span></div></div></div><script>window.print();<\/script></body></html>`);
+        win.document.close();
+        return;
+    }
+    
     const s = JSON.parse(localStorage.getItem('labplus_settings') || '{"labName":"مختبر البتول للتحليلات المرضية والهرمونات","address":"العراق - ذي قار - الغراف","phone":"07800000000"}');
     const d = getReportDesign();
     const c = getCustomTableCfg();
