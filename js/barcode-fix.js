@@ -1,0 +1,72 @@
+window.openBarcodeModal = function() {
+    const sb = document.getElementById('sidebar');
+    if (sb && !sb.classList.contains('translate-x-full')) sb.classList.add('translate-x-full');
+    document.getElementById('mobile-overlay')?.classList.add('hidden');
+
+    let modal = document.getElementById('barcode-custom-modal');
+    if (modal) modal.remove();
+
+    const allVisits = JSON.parse(localStorage.getItem('labplus_visits') || '[]');
+    const html = `
+    <div id="barcode-custom-modal" style="position:fixed;inset:0;background:rgba(15,23,42,0.65);z-index:99999;display:flex;align-items:center;justify-content:center;padding:12px;overflow-y:auto;">
+        <div style="background:#ffffff;border-radius:18px;width:100%;max-width:460px;box-shadow:0 20px 40px rgba(0,0,0,0.25);overflow:hidden;margin:auto;">
+            <div style="background:#1e293b;color:#ffffff;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;">
+                <h3 style="font-size:17px;font-weight:800;margin:0;">🏷️ توليد وطباعة باركود العينات</h3>
+                <button onclick="document.getElementById('barcode-custom-modal').remove()" style="background:#ef4444;color:#000;width:40px;height:32px;border-radius:8px;font-size:22px;font-weight:900;border:1.5px solid #991b1b;cursor:pointer;">&times;</button>
+            </div>
+            <div style="padding:16px;font-size:12px;" class="space-y-3">
+                <div>
+                    <label style="display:block;font-weight:bold;margin-bottom:4px;">اختر المريض لتوليد باركود العينة:</label>
+                    <select id="bc-visit-select" onchange="renderSelectedBarcodePreview()" style="width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:9px;background:#f8fafc;font-weight:bold;">
+                        ${allVisits.length === 0 ? '<option value="">لا توجد زيارات مسجلة</option>' : allVisits.map(v => `<option value="${v.id}">${v.name} — (${v.barcode || 'LP' + String(v.id).slice(-5)})</option>`).join('')}
+                    </select>
+                </div>
+
+                <div id="bc-preview-card" style="border:2px dashed #94a3b8;border-radius:12px;padding:16px;text-align:center;background:#ffffff;">
+                    <p id="bc-pat-title" style="font-weight:800;font-size:14px;margin:0 0 6px;color:#0f172a;"></p>
+                    <svg id="bc-svg-box" style="max-width:100%;margin:0 auto;"></svg>
+                    <p id="bc-tests-sub" style="font-size:11px;color:#475569;margin:6px 0 0;"></p>
+                </div>
+
+                <button type="button" onclick="printBarcodeStickerNow()" style="width:100%;background:#0f766e;color:#ffffff;border:none;padding:11px;border-radius:10px;font-weight:bold;font-size:13px;cursor:pointer;">🖨️ طباعة ملصق الباركود (Label)</button>
+            </div>
+        </div>
+    </div>`;
+    document.body.insertAdjacentHTML('beforeend', html);
+    renderSelectedBarcodePreview();
+};
+
+window.renderSelectedBarcodePreview = function() {
+    const vid = Number(document.getElementById('bc-visit-select')?.value);
+    const allVisits = JSON.parse(localStorage.getItem('labplus_visits') || '[]');
+    const v = allVisits.find(x => Number(x.id) === vid) || allVisits[0];
+    if (!v) return;
+
+    const code = v.barcode || ('LP' + String(v.id).slice(-6));
+    document.getElementById('bc-pat-title').textContent = `${v.name} (${v.age || '-'} / ${v.gender || '-'})`;
+    document.getElementById('bc-tests-sub').textContent = (v.tests || []).map(t => t.code || t.name).join(' - ');
+
+    if (typeof JsBarcode === 'function') {
+        JsBarcode('#bc-svg-box', code, { format: 'CODE128', width: 2, height: 55, displayValue: true, fontSize: 14 });
+    }
+};
+
+window.printBarcodeStickerNow = function() {
+    const cardHTML = document.getElementById('bc-preview-card')?.innerHTML;
+    if (!cardHTML) return;
+    const win = window.open('', '_blank');
+    win.document.write(`<html dir="rtl"><head><title>Barcode</title><style>@page{size:50mm 30mm;margin:2mm;}body{font-family:Tahoma,sans-serif;text-align:center;margin:0;padding:4px;}</style></head><body>${cardHTML}<script>window.print();<\/script></body></html>`);
+    win.document.close();
+};
+
+// ربط بطاقة "توليد باركود" في الشاشة الرئيسية بقوة
+setInterval(() => {
+    document.querySelectorAll('button, a').forEach(el => {
+        if (el.dataset.bcCustomBound) return;
+        const txt = (el.textContent || '').trim();
+        if (txt.includes('باركود') || txt.includes('Barcode')) {
+            el.dataset.bcCustomBound = '1';
+            el.setAttribute('onclick', 'openBarcodeModal(); return false;');
+        }
+    });
+}, 400);
