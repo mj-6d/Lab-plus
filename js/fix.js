@@ -30,6 +30,16 @@ window.uploadReportAsset = function(event, key) {
     };
     reader.readAsDataURL(file);
 };
+
+window.removeReportAsset = function(key) {
+    if (!confirm('هل أنت متأكد من إزالة هذه الصورة؟')) return;
+    const d = getReportDesign();
+    d[key] = '';
+    localStorage.setItem('labplus_report_design', JSON.stringify(d));
+    alert('✅ تم إزالة الصورة بنجاح!');
+};
+
+
 window.openSettingsScreen = function() {
     const pin = localStorage.getItem('labplus_admin_pin') || '1234';
     if (pin) {
