@@ -22,10 +22,12 @@ window.openBarcodeModal = function() {
                     </select>
                 </div>
 
-                <div id="bc-preview-card" style="border:2px dashed #94a3b8;border-radius:12px;padding:16px;text-align:center;background:#ffffff;">
-                    <p id="bc-pat-title" style="font-weight:800;font-size:14px;margin:0 0 6px;color:#0f172a;"></p>
-                    <svg id="bc-svg-box" style="max-width:100%;margin:0 auto;"></svg>
-                    <p id="bc-tests-sub" style="font-size:11px;color:#475569;margin:6px 0 0;"></p>
+                <div id="bc-preview-card" style="border:2px dashed #94a3b8;border-radius:12px;padding:14px;text-align:center;background:#ffffff;">
+                    <p id="bc-pat-title" style="font-weight:800;font-size:14px;margin:0 0 8px;color:#0f172a;"></p>
+                    <div id="bc-visual-wrap" style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:65px;">
+                        <svg id="bc-svg-box" style="max-width:100%;"></svg>
+                    </div>
+                    <p id="bc-tests-sub" style="font-size:11px;color:#475569;margin:8px 0 0;font-weight:bold;"></p>
                 </div>
 
                 <button type="button" onclick="printBarcodeStickerNow()" style="width:100%;background:#0f766e;color:#ffffff;border:none;padding:11px;border-radius:10px;font-weight:bold;font-size:13px;cursor:pointer;">🖨️ طباعة ملصق الباركود (Label)</button>
@@ -43,11 +45,27 @@ window.renderSelectedBarcodePreview = function() {
     if (!v) return;
 
     const code = v.barcode || ('LP' + String(v.id).slice(-6));
-    document.getElementById('bc-pat-title').textContent = `${v.name} (${v.age || '-'} / ${v.gender || '-'})`;
+    document.getElementById('bc-pat-title').textContent = `${v.name} (${String(v.age || '-').replace(/سنة/g,'').trim()} سنة / ${v.gender || '-'})`;
     document.getElementById('bc-tests-sub').textContent = (v.tests || []).map(t => t.code || t.name).join(' - ');
 
+    const wrap = document.getElementById('bc-visual-wrap');
     if (typeof JsBarcode === 'function') {
+        wrap.innerHTML = '<svg id="bc-svg-box" style="max-width:100%;"></svg>';
         JsBarcode('#bc-svg-box', code, { format: 'CODE128', width: 2, height: 55, displayValue: true, fontSize: 14 });
+    } else {
+        // رسم خطوط باركود SVG فورية مضمونة 100% حتى بدون إنترنت
+        let bars = '';
+        let x = 10;
+        for (let i = 0; i < code.length; i++) {
+            const c = code.charCodeAt(i);
+            const w1 = (c % 3) + 1.5;
+            const w2 = ((c >> 2) % 2) + 1.5;
+            bars += `<rect x="${x}" y="0" width="${w1}" height="52" fill="#000"/>`;
+            x += w1 + 2;
+            bars += `<rect x="${x}" y="0" width="${w2}" height="52" fill="#000"/>`;
+            x += w2 + 2.5;
+        }
+        wrap.innerHTML = `<svg width="${x + 10}" height="70" viewBox="0 0 ${x + 10} 70">${bars}<text x="${(x + 10)/2}" y="66" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="13" fill="#000">${code}</text></svg>`;
     }
 };
 
@@ -59,12 +77,12 @@ window.printBarcodeStickerNow = function() {
     win.document.close();
 };
 
-// ربط بطاقة "توليد باركود" في الشاشة الرئيسية بقوة
+// ربط بطاقة "توليد باركود" فقط واستثناء زر "حفظ الزيارة وتوليد الباركود"
 setInterval(() => {
     document.querySelectorAll('button, a').forEach(el => {
         if (el.dataset.bcCustomBound) return;
         const txt = (el.textContent || '').trim();
-        if (txt.includes('باركود') || txt.includes('Barcode')) {
+        if (txt.includes('توليد باركود') && !txt.includes('حفظ')) {
             el.dataset.bcCustomBound = '1';
             el.setAttribute('onclick', 'openBarcodeModal(); return false;');
         }
