@@ -37,33 +37,30 @@
     };
 
     // 2. مراقبة مستمرة لاستبدال وظيفة أي زر طباعة يظهر في الشاشة
+    // 2. إيقاف الطباعة القديمة فوراً وفتح التقرير المخصص مباشرة ضمن ضغطة المستخدم
     setInterval(() => {
         document.querySelectorAll('button').forEach(btn => {
             const txt = (btn.textContent || '').trim();
-            // استهداف أزرار الطباعة في شاشة النتائج وقائمة المرضى (مع استثناء أزرار الوصل المالي أو الباركود)
-            if ((txt.includes('طباعة التقرير') || txt === 'طباعة' || txt.includes('حفظ وطباعة')) && !btn.dataset.masterPrintBound) {
+            if (txt.includes('طباعة') && !txt.includes('وصل') && !txt.includes('باركود') && !btn.dataset.masterPrintBound) {
                 btn.dataset.masterPrintBound = '1';
-                
-                // إضافة حدث مباشر يسبق الحدث القديم
                 btn.addEventListener('click', function(e) {
-                    // إذا كان الزر "حفظ وطباعة"، ننتظر 300 ملي ثانية ليتم حفظ النتائج أولاً ثم نطبع المخصص
-                    if (txt.includes('حفظ')) {
-                        setTimeout(() => triggerCustomPrintForCurrent(), 300);
-                    } else {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        triggerCustomPrintForCurrent();
+                    // إذا كان زر حفظ وطباعة، نحفظ النتائج أولاً إن وجدت دالة الحفظ ثم نطبع المخصص مباشرة
+                    if (txt.includes('حفظ') && typeof saveVisitResults === 'function') {
+                        try { saveVisitResults(false); } catch (err) {}
                     }
+                    e.preventDefault();
+                    e.stopImmediatePropagation();
+                    triggerCustomPrintForCurrent();
                 }, true);
             }
         });
-    }, 400);
+    }, 300);
 
-    // 3. استبدال دوال الطباعة العامة في app.js بالكامل
+    // 3. استبدال دوال الطباعة العامة بالكامل
     window.printVisit = function(id) { triggerCustomPrintForCurrent(id); };
     window.printReport = function(id) { triggerCustomPrintForCurrent(id); };
-    window.printCustomReport = function(v) { 
-        if(typeof v === 'object') triggerCustomPrintForCurrent(v.id);
+    window.printCustomReport = function(v) {
+        if (typeof v === 'object' && v !== null) triggerCustomPrintForCurrent(v.id);
         else triggerCustomPrintForCurrent(v);
     };
 })();
