@@ -54,35 +54,29 @@
     document.head.appendChild(styleEl);
 })();
 
-// ترقية تصميم النوافذ المنبثقة (Modals) إلى واجهة طبية حديثة وعصرية (Modern UI/UX)
+// ترقية شاملة لجميع النوافذ المنبثقة (سواء بكلاس Tailwind أو style مباشر)
 (function upgradeModalsModernUI() {
     const modalCss = `
-        /* 1. خلفية ضبابية ناعمة خلف جميع النوافذ */
-        .fixed.inset-0, [id$="-modal"] {
-            backdrop-filter: blur(6px) !important;
-            -webkit-backdrop-filter: blur(6px) !important;
-            background: rgba(15, 23, 42, 0.55) !important;
+        .fixed.inset-0, [id$="-modal"], div[style*="position:fixed"][style*="inset:0"] {
+            backdrop-filter: blur(7px) !important;
+            -webkit-backdrop-filter: blur(7px) !important;
+            background: rgba(15, 23, 42, 0.58) !important;
         }
-
-        /* 2. إطار النافذة الرئيسي بحواف دائرية حديثة وظل عميق */
-        .fixed.inset-0 > div, [id$="-modal"] > div {
+        .fixed.inset-0 > div, [id$="-modal"] > div, div[style*="position:fixed"][style*="inset:0"] > div {
             border-radius: 22px !important;
             border: 1.5px solid rgba(255, 255, 255, 0.85) !important;
-            box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.35), inset 0 1px 0 #ffffff !important;
+            box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.38), inset 0 1px 0 #ffffff !important;
             overflow: hidden !important;
             animation: modalPopIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) !important;
         }
-
         @keyframes modalPopIn {
             from { opacity: 0; transform: scale(0.95) translateY(8px); }
             to { opacity: 1; transform: scale(1) translateY(0); }
         }
-
-        /* 3. ترقية الحقول والقوائم المنسدلة داخل النوافذ لتكون مريحة وعصرية */
         [id$="-modal"] input:not([type="checkbox"]):not([type="color"]),
         [id$="-modal"] select,
-        .fixed.inset-0 input:not([type="checkbox"]):not([type="color"]),
-        .fixed.inset-0 select {
+        div[style*="position:fixed"][style*="inset:0"] input:not([type="checkbox"]):not([type="color"]),
+        div[style*="position:fixed"][style*="inset:0"] select {
             height: 40px !important;
             border-radius: 12px !important;
             border: 1.5px solid #cbd5e1 !important;
@@ -93,18 +87,13 @@
             color: #0f172a !important;
             transition: all 0.2s ease !important;
         }
-
-        [id$="-modal"] input:focus, [id$="-modal"] select:focus,
-        .fixed.inset-0 input:focus, .fixed.inset-0 select:focus {
+        [id$="-modal"] input:focus, [id$="-modal"] select:focus {
             border-color: #0f766e !important;
             background: #ffffff !important;
             box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.15) !important;
             outline: none !important;
         }
-
-        /* 4. تحويل قائمة التحاليل إلى بطاقات تفاعلية أنيقة */
-        #reg-modal label:has(input[type="checkbox"]),
-        .fixed.inset-0 label:has(input[type="checkbox"]) {
+        label:has(input[type="checkbox"]) {
             background: #ffffff !important;
             border: 1.5px solid #e2e8f0 !important;
             border-radius: 10px !important;
@@ -113,22 +102,11 @@
             transition: all 0.18s ease !important;
             cursor: pointer !important;
         }
-
-        #reg-modal label:has(input[type="checkbox"]:checked),
-        .fixed.inset-0 label:has(input[type="checkbox"]:checked) {
+        label:has(input[type="checkbox"]:checked) {
             background: linear-gradient(135deg, #f0fdfa 0%, #ccfbf1 100%) !important;
             border-color: #0d9488 !important;
             color: #0f766e !important;
             box-shadow: 0 2px 6px rgba(13, 148, 136, 0.15) !important;
-        }
-
-        /* 5. زر الحفظ الرئيسي داخل النافذة */
-        #reg-modal button[onclick*="save"], .fixed.inset-0 button.bg-teal-600 {
-            height: 46px !important;
-            border-radius: 14px !important;
-            font-size: 14px !important;
-            font-weight: 800 !important;
-            letter-spacing: 0.3px !important;
         }
     `;
     const st = document.createElement('style');
