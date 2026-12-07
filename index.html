@@ -178,21 +178,26 @@
             </div>
         </div>
     </main>
-
-        <script src="js/app.js?v=86"></script>
-        <script src="js/fix.js?v=61"></script>
-        <script src="js/js/stats.js?v=17"></script> 
-        <script src="js/archive.js?v=18"></script>
-        <script src="https://cloudflare.com"></script>
-        <script src="js/whatsapp.js?v=19"></script>
-        <script src="js/doctors.js?v=17"></script>
-        <script src="js/ai-helper.js?v=7"></script>
-        <script src="js/print-override.js?v=5"></script>
-        <script src="https://jsdelivr.net"></script>
-        <script src="js/barcode-fix.js?v=5"></script>
-        <script src="https://unpkg.com"></script>
-    <script src="js/modern-icons.js?v=1"></script>
-        <script src="js/modern-icons.js?v=1"></script>
-    <script src="js/metallic-theme.js?v=3"></script>
+    <script>
+        (function autoLoadLatestScripts() {
+            const v = Date.now();
+            const scripts = [
+                'js/app.js',
+                'js/fix.js',
+                'js/js/stats.js',
+                'js/archive.js',
+                'js/whatsapp.js',
+                'js/doctors.js',
+                'js/ai-helper.js',
+                'js/print-override.js',
+                'js/barcode-fix.js',
+                'js/modern-icons.js',
+                'js/metallic-theme.js'
+            ];
+            scripts.forEach(src => {
+                document.write('<script src="' + src + '?v=' + v + '"><\/script>');
+            });
+        })();
+    </script>
 </body>
 </html>
