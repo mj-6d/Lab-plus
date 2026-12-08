@@ -113,55 +113,59 @@
     st.textContent = modalCss;
     document.head.appendChild(st);
 })();
-// إخفاء القائمة الجانبية افتراضياً في جميع حالات التصغير وتفعيل زر الفتح والإغلاق
-(function forceSidebarCollapsibleAlways() {
-    const sbCss = `
-        #sidebar, aside {
-            position: fixed !important;
-            top: 0 !important;
-            right: 0 !important;
-            bottom: 0 !important;
-            z-index: 9990 !important;
-            transition: transform 0.25s ease !important;
-        }
-        #sidebar.translate-x-full, aside.translate-x-full {
-            transform: translateX(110%) !important;
-            visibility: hidden !important;
-            pointer-events: none !important;
-        }
-        /* إظهار زر القائمة العلوي دائماً حتى عند تصغير الشاشة */
-        header button, nav button {
-            display: inline-flex !important;
-        }
-    `;
-    const st = document.createElement('style');
-    st.textContent = sbCss;
-    document.head.appendChild(st);
-
-    // التأكد من إضافة زر الإغلاق الأحمر داخل القائمة وربط زر الفتح العلوي
-    setInterval(() => {
+// التحكم المباشر بالقائمة الجانبية مع زر فتح/إغلاق واضح وثابت
+(function forceCleanSidebarControl() {
+    function initControl() {
         const sb = document.getElementById('sidebar') || document.querySelector('aside');
         if (!sb) return;
 
-        // إغلاق القائمة تلقائياً عند أول تحميل إذا كانت مفتوحة بسبب التصغير
-        if (!sb.dataset.initClosed) {
-            sb.dataset.initClosed = '1';
-            sb.classList.add('translate-x-full');
+        // فرض الإخفاء المبدئي على الهواتف
+        sb.style.transition = 'transform 0.3s ease';
+        if (window.innerWidth < 1024) {
+            sb.style.transform = 'translateX(100%)';
+            sb.dataset.isOpen = '0';
         }
 
-        if (!document.getElementById('force-close-sb-btn')) {
-            const closeBtn = document.createElement('button');
-            closeBtn.id = 'force-close-sb-btn';
-            closeBtn.type = 'button';
-            closeBtn.innerHTML = '&times;';
-            closeBtn.style.cssText = 'position:absolute;top:12px;left:12px;width:34px;height:34px;border-radius:10px;background:#ef4444;color:#ffffff;font-size:22px;font-weight:900;border:none;cursor:pointer;z-index:9999;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,0.2);';
-            closeBtn.onclick = function(e) {
-                e.stopPropagation();
-                sb.classList.add('translate-x-full');
-                document.getElementById('mobile-overlay')?.classList.add('hidden');
+        // إنشاء زر تحكم واضح في الزاوية العلوية اليمنى إذا لم يكن موجوداً
+        if (!document.getElementById('custom-menu-toggle')) {
+            const btn = document.createElement('button');
+            btn.id = 'custom-menu-toggle';
+            btn.innerHTML = '☰ القائمة';
+            btn.style.cssText = 'position:fixed;top:10px;right:12px;z-index:99990;background:linear-gradient(135deg,#0f766e,#115e59);color:#ffffff;border:1.5px solid rgba(255,255,255,0.7);border-radius:12px;padding:7px 14px;font-size:13px;font-weight:800;box-shadow:0 4px 12px rgba(15,23,42,0.25);cursor:pointer;';
+            btn.onclick = function() {
+                const open = sb.dataset.isOpen === '1';
+                if (open) {
+                    sb.style.transform = 'translateX(100%)';
+                    sb.dataset.isOpen = '0';
+                    btn.innerHTML = '☰ القائمة';
+                } else {
+                    sb.style.transform = 'translateX(0)';
+                    sb.classList.remove('translate-x-full');
+                    sb.dataset.isOpen = '1';
+                    btn.innerHTML = '✕ إغلاق';
+                }
             };
-            sb.appendChild(closeBtn);
+            document.body.appendChild(btn);
         }
+
+        // إغلاق القائمة تلقائياً عند الضغط على أي عنصر بداخلها
+        sb.querySelectorAll('a, button').forEach(item => {
+            item.addEventListener('click', () => {
+                if (window.innerWidth < 1024) {
+                    sb.style.transform = 'translateX(100%)';
+                    sb.dataset.isOpen = '0';
+                    const tBtn = document.getElementById('custom-menu-toggle');
+                    if (tBtn) tBtn.innerHTML = '☰ القائمة';
+                }
+            });
+        });
+    }
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initControl);
+    else initControl();
+    setTimeout(initControl, 400);
+})();
+
     }, 300);
 })();
 // ضبط القائمة الجانبية لتبدأ مغلقة على الهاتف وتوفير زر تحكم واضح لفتحها وإغلاقها
