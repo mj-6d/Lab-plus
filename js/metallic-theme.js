@@ -113,3 +113,37 @@
     st.textContent = modalCss;
     document.head.appendChild(st);
 })();
+// السماح بإغلاق وفتح القائمة الجانبية دائماً حتى عند تصغير الشاشة (Zoom Out)
+(function fixSidebarToggleOnZoom() {
+    const sbCss = `
+        /* إجبار القائمة الجانبية على الإخفاء عند وجود كلاس الإخفاء حتى في الشاشات المصغرة */
+        #sidebar.translate-x-full, aside.translate-x-full {
+            transform: translateX(100%) !important;
+            display: none !important;
+        }
+        /* إظهار زر الإغلاق X دائماً داخل القائمة الجانبية */
+        #sidebar button, aside button {
+            display: inline-flex !important;
+        }
+    `;
+    const st = document.createElement('style');
+    st.textContent = sbCss;
+    document.head.appendChild(st);
+
+    // إضافة زر إغلاق X صريح إذا كان مخفياً وتفعيل زر القائمة العلوي دائماً
+    setInterval(() => {
+        const sb = document.getElementById('sidebar') || document.querySelector('aside');
+        if (sb && !document.getElementById('force-close-sb-btn')) {
+            const closeBtn = document.createElement('button');
+            closeBtn.id = 'force-close-sb-btn';
+            closeBtn.innerHTML = '&times;';
+            closeBtn.style.cssText = 'position:absolute;top:12px;left:12px;width:32px;height:32px;border-radius:8px;background:#ef4444;color:#fff;font-size:20px;font-weight:bold;border:none;cursor:pointer;z-index:50;display:flex;align-items:center;justify-content:center;';
+            closeBtn.onclick = function() {
+                sb.classList.add('translate-x-full');
+                document.getElementById('mobile-overlay')?.classList.add('hidden');
+            };
+            sb.style.position = 'fixed';
+            sb.appendChild(closeBtn);
+        }
+    }, 500);
+})();
