@@ -113,16 +113,24 @@
     st.textContent = modalCss;
     document.head.appendChild(st);
 })();
-// السماح بإغلاق وفتح القائمة الجانبية دائماً حتى عند تصغير الشاشة (Zoom Out)
-(function fixSidebarToggleOnZoom() {
+// إخفاء القائمة الجانبية افتراضياً في جميع حالات التصغير وتفعيل زر الفتح والإغلاق
+(function forceSidebarCollapsibleAlways() {
     const sbCss = `
-        /* إجبار القائمة الجانبية على الإخفاء عند وجود كلاس الإخفاء حتى في الشاشات المصغرة */
-        #sidebar.translate-x-full, aside.translate-x-full {
-            transform: translateX(100%) !important;
-            display: none !important;
+        #sidebar, aside {
+            position: fixed !important;
+            top: 0 !important;
+            right: 0 !important;
+            bottom: 0 !important;
+            z-index: 9990 !important;
+            transition: transform 0.25s ease !important;
         }
-        /* إظهار زر الإغلاق X دائماً داخل القائمة الجانبية */
-        #sidebar button, aside button {
+        #sidebar.translate-x-full, aside.translate-x-full {
+            transform: translateX(110%) !important;
+            visibility: hidden !important;
+            pointer-events: none !important;
+        }
+        /* إظهار زر القائمة العلوي دائماً حتى عند تصغير الشاشة */
+        header button, nav button {
             display: inline-flex !important;
         }
     `;
@@ -130,20 +138,29 @@
     st.textContent = sbCss;
     document.head.appendChild(st);
 
-    // إضافة زر إغلاق X صريح إذا كان مخفياً وتفعيل زر القائمة العلوي دائماً
+    // التأكد من إضافة زر الإغلاق الأحمر داخل القائمة وربط زر الفتح العلوي
     setInterval(() => {
         const sb = document.getElementById('sidebar') || document.querySelector('aside');
-        if (sb && !document.getElementById('force-close-sb-btn')) {
+        if (!sb) return;
+
+        // إغلاق القائمة تلقائياً عند أول تحميل إذا كانت مفتوحة بسبب التصغير
+        if (!sb.dataset.initClosed) {
+            sb.dataset.initClosed = '1';
+            sb.classList.add('translate-x-full');
+        }
+
+        if (!document.getElementById('force-close-sb-btn')) {
             const closeBtn = document.createElement('button');
             closeBtn.id = 'force-close-sb-btn';
+            closeBtn.type = 'button';
             closeBtn.innerHTML = '&times;';
-            closeBtn.style.cssText = 'position:absolute;top:12px;left:12px;width:32px;height:32px;border-radius:8px;background:#ef4444;color:#fff;font-size:20px;font-weight:bold;border:none;cursor:pointer;z-index:50;display:flex;align-items:center;justify-content:center;';
-            closeBtn.onclick = function() {
+            closeBtn.style.cssText = 'position:absolute;top:12px;left:12px;width:34px;height:34px;border-radius:10px;background:#ef4444;color:#ffffff;font-size:22px;font-weight:900;border:none;cursor:pointer;z-index:9999;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,0.2);';
+            closeBtn.onclick = function(e) {
+                e.stopPropagation();
                 sb.classList.add('translate-x-full');
                 document.getElementById('mobile-overlay')?.classList.add('hidden');
             };
-            sb.style.position = 'fixed';
             sb.appendChild(closeBtn);
         }
-    }, 500);
+    }, 300);
 })();
