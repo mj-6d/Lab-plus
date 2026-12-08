@@ -113,20 +113,24 @@
     st.textContent = modalCss;
     document.head.appendChild(st);
 })();
-// التحكم المباشر بالقائمة الجانبية مع زر فتح/إغلاق واضح وثابت
+// التحكم المباشر بالقائمة الجانبية في جميع نسب التكبير والتصغير
 (function forceCleanSidebarControl() {
     function initControl() {
         const sb = document.getElementById('sidebar') || document.querySelector('aside');
         if (!sb) return;
 
-        // فرض الإخفاء المبدئي على الهواتف
-        sb.style.transition = 'transform 0.3s ease';
-        if (window.innerWidth < 1024) {
+        if (!sb.dataset.initialized) {
+            sb.dataset.initialized = '1';
+            sb.style.position = 'fixed';
+            sb.style.top = '0';
+            sb.style.right = '0';
+            sb.style.height = '100vh';
+            sb.style.zIndex = '99980';
+            sb.style.transition = 'transform 0.3s ease';
             sb.style.transform = 'translateX(100%)';
             sb.dataset.isOpen = '0';
         }
 
-        // إنشاء زر تحكم واضح في الزاوية العلوية اليمنى إذا لم يكن موجوداً
         if (!document.getElementById('custom-menu-toggle')) {
             const btn = document.createElement('button');
             btn.id = 'custom-menu-toggle';
@@ -148,15 +152,14 @@
             document.body.appendChild(btn);
         }
 
-        // إغلاق القائمة تلقائياً عند الضغط على أي عنصر بداخلها
         sb.querySelectorAll('a, button').forEach(item => {
+            if (item.dataset.sideCloseBound) return;
+            item.dataset.sideCloseBound = '1';
             item.addEventListener('click', () => {
-                if (window.innerWidth < 1024) {
-                    sb.style.transform = 'translateX(100%)';
-                    sb.dataset.isOpen = '0';
-                    const tBtn = document.getElementById('custom-menu-toggle');
-                    if (tBtn) tBtn.innerHTML = '☰ القائمة';
-                }
+                sb.style.transform = 'translateX(100%)';
+                sb.dataset.isOpen = '0';
+                const tBtn = document.getElementById('custom-menu-toggle');
+                if (tBtn) tBtn.innerHTML = '☰ القائمة';
             });
         });
     }
@@ -164,36 +167,4 @@
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initControl);
     else initControl();
     setTimeout(initControl, 400);
-})();
-
-    }, 300);
-})();
-// ضبط القائمة الجانبية لتبدأ مغلقة على الهاتف وتوفير زر تحكم واضح لفتحها وإغلاقها
-(function fixSidebarAndToggleButton() {
-    function setupSidebar() {
-        const sb = document.getElementById('sidebar') || document.querySelector('aside');
-        if (!sb) return;
-
-        // إغلاق القائمة تلقائياً عند تحميل الصفحة على الهواتف
-        if (window.innerWidth < 1024 && !sb.dataset.initClosed) {
-            sb.dataset.initClosed = '1';
-            sb.classList.add('translate-x-full');
-            document.getElementById('mobile-overlay')?.classList.add('hidden');
-        }
-
-        // إظهار وتنسيق زر القائمة في الشريط العلوي بوضوح
-        const menuBtn = document.querySelector('header button[onclick*="sidebar"], header button[onclick*="Menu"], header button:has(svg)');
-        if (menuBtn) {
-            menuBtn.style.cssText = 'display:inline-flex !important;align-items:center;justify-content:center;width:40px;height:40px;border-radius:10px;background:#0f766e !important;color:#ffffff !important;border:none !important;box-shadow:0 2px 6px rgba(0,0,0,0.2);z-index:50;';
-            menuBtn.onclick = function(e) {
-                e.preventDefault();
-                sb.classList.toggle('translate-x-full');
-                document.getElementById('mobile-overlay')?.classList.toggle('hidden');
-            };
-        }
-    }
-
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setupSidebar);
-    else setupSidebar();
-    setTimeout(setupSidebar, 500);
 })();
