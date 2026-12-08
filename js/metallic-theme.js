@@ -164,3 +164,32 @@
         }
     }, 300);
 })();
+// ضبط القائمة الجانبية لتبدأ مغلقة على الهاتف وتوفير زر تحكم واضح لفتحها وإغلاقها
+(function fixSidebarAndToggleButton() {
+    function setupSidebar() {
+        const sb = document.getElementById('sidebar') || document.querySelector('aside');
+        if (!sb) return;
+
+        // إغلاق القائمة تلقائياً عند تحميل الصفحة على الهواتف
+        if (window.innerWidth < 1024 && !sb.dataset.initClosed) {
+            sb.dataset.initClosed = '1';
+            sb.classList.add('translate-x-full');
+            document.getElementById('mobile-overlay')?.classList.add('hidden');
+        }
+
+        // إظهار وتنسيق زر القائمة في الشريط العلوي بوضوح
+        const menuBtn = document.querySelector('header button[onclick*="sidebar"], header button[onclick*="Menu"], header button:has(svg)');
+        if (menuBtn) {
+            menuBtn.style.cssText = 'display:inline-flex !important;align-items:center;justify-content:center;width:40px;height:40px;border-radius:10px;background:#0f766e !important;color:#ffffff !important;border:none !important;box-shadow:0 2px 6px rgba(0,0,0,0.2);z-index:50;';
+            menuBtn.onclick = function(e) {
+                e.preventDefault();
+                sb.classList.toggle('translate-x-full');
+                document.getElementById('mobile-overlay')?.classList.toggle('hidden');
+            };
+        }
+    }
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setupSidebar);
+    else setupSidebar();
+    setTimeout(setupSidebar, 500);
+})();
