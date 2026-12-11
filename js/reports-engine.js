@@ -124,21 +124,26 @@ window.renderSelectedBarcodePreview = function() {
                     const allVisits = JSON.parse(localStorage.getItem('labplus_visits') || '[]');
                     const bcMatch = htmlStr.match(/LP\d+/);
                     const v = (bcMatch ? allVisits.find(x => x.barcode === bcMatch[0]) : null) || allVisits.find(x => x.name && htmlStr.includes(x.name)) || allVisits[0];
-                    if (v) {
-                        const verifyLink = buildReportVerifyURL(v);
-                        const qrImgUrl = `https://qrserver.com{encodeURIComponent(verifyLink)}`;
-                        const qrBlock = `
-                        <div style="display:inline-flex;flex-direction:column;align-items:center;border:1px solid #cbd5e1;border-radius:8px;padding:4px 6px;background:#fff;margin:0 8px;">
-                            <img src="${qrImgUrl}" style="width:62px;height:62px;display:block;" alt="QR Verify">
-                            <span style="font-size:8px;font-weight:800;color:#0f766e;margin-top:2px;">امسح للتحقق الرقمي</span>
-                        </div>`;
-                        // وضع الرمز بجانب منطقة الختم والتوقيع
+                                                if (v) {
+                    const verifyLink = buildReportVerifyURL(v);
+                    // الرابط الصحيح والكامل لتوليد الباركود
+                    const qrImgUrl = 'https://quickchart.io/qr?text=' + encodeURIComponent(verifyLink) + '&size=220&margin=1';
+        const qrBlock = `
+                        <div style="display:inline-flex;flex-direction:column;align-items:center;border:1.5px solid #cbd5e1;border-radius:10px;padding:6px;background:#fff;margin-right:12px;">
+                            <img src="${qrImgUrl}" style="width:85px;height:85px;display:block;" alt="QR Verify" />
+                            <span style="font-size:9.5px;font-weight:800;color:#0f766e;margin-top:4px;">امسح للتحقق الرقمي</span>
+                        </div>
+                    `;
+
+                    // 1. وضعه بجانب الختم من جهة اليمين
+                    if (htmlStr.includes('STAMP</div>')) {
                         htmlStr = htmlStr.replace('STAMP</div>', `STAMP</div>${qrBlock}`);
-                        if (!htmlStr.includes('STAMP</div>')) {
-                            htmlStr = htmlStr.replace('</body>', `<div style="position:fixed;bottom:34px;left:18px;z-index:99;">${qrBlock}</div></body>`);
-                        }
+                    } else {
+                        // 2. أو تثبيته في أسفل يمين الورقة
+                        htmlStr = htmlStr.replace('</body>', `<div style="position:fixed;bottom:34px;right:18px;z-index:999;">${qrBlock}</div></body>`);
                     }
                 }
+
                 return origWrite(htmlStr);
             };
         }
