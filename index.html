@@ -178,10 +178,12 @@
             </div>
         </div>
     </main>
+    <script src="https://cloudflare.com"></script>
+    <script src="https://unpkg.com"></script>
     <script>
-        (function autoLoadLatestScripts() {
+        (function loadCleanLabPlusModules() {
             const v = Date.now();
-            const scripts = [
+            [
                 'js/app.js',
                 'js/fix.js',
                 'js/js/stats.js',
@@ -189,54 +191,10 @@
                 'js/whatsapp.js',
                 'js/doctors.js',
                 'js/ai-helper.js',
-                'js/print-override.js',
-                'js/barcode-fix.js',
-                'js/modern-icons.js',
-                'js/metallic-theme.js'
-            ];
-            scripts.forEach(src => {
-                document.write('<script src="' + src + '?v=' + v + '"><\/script>');
-            });
+                'js/reports-engine.js',
+                'js/ui-core.js'
+            ].forEach(src => document.write('<script src="' + src + '?v=' + v + '"><\/script>'));
         })();
     </script>
-        <style id="labplus-metallic-direct">
-        html, body {
-            background: linear-gradient(135deg, #cbd5e1 0%, #f8fafc 28%, #94a3b8 52%, #e2e8f0 78%, #cbd5e1 100%) !important;
-            background-attachment: fixed !important;
-        }
-        header, #sidebar, aside {
-            background: linear-gradient(180deg, #ffffff 0%, #e2e8f0 48%, #cbd5e1 52%, #f1f5f9 100%) !important;
-            border-color: #94a3b8 !important;
-            box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14), inset 0 1px 0 #ffffff !important;
-        }
-        button, a.rounded-xl, a.rounded-2xl {
-            position: relative !important;
-            overflow: hidden !important;
-            border: 1px solid rgba(255, 255, 255, 0.7) !important;
-            border-bottom: 3px solid rgba(15, 23, 42, 0.4) !important;
-            box-shadow: 0 8px 16px rgba(15, 23, 42, 0.2), inset 0 2px 2px rgba(255, 255, 255, 0.75), inset 0 -3px 6px rgba(0, 0, 0, 0.3) !important;
-        }
-        button::before {
-            content: '' !important;
-            position: absolute !important;
-            inset: 0 !important;
-            background: linear-gradient(135deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0.12) 35%, rgba(0, 0, 0, 0.2) 50%, rgba(255, 255, 255, 0.3) 72%, rgba(255, 255, 255, 0.05) 100%) !important;
-            pointer-events: none !important;
-            z-index: 1 !important;
-        }
-        button > * {
-            position: relative !important;
-            z-index: 2 !important;
-            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.28) !important;
-        }
-        .bg-white, input[type="text"], input[type="search"] {
-            background: linear-gradient(145deg, #ffffff 0%, #e2e8f0 50%, #f8fafc 100%) !important;
-            border: 1.5px solid #94a3b8 !important;
-            box-shadow: 0 5px 12px rgba(15, 23, 42, 0.1), inset 0 1px 0 #ffffff !important;
-        }
-    </style>
-</body>
-</html>
-
 </body>
 </html>
