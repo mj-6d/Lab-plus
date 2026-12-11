@@ -178,12 +178,20 @@
             </div>
         </div>
     </main>
-    <script>
 <script>
-    // 1. تحميل المكتبات الخارجية كاملة مع مكتبة الباركود QRCode
+    // 1. تحميل وتفعيل مكتبة الأيقونات فور جاهزيتها تماماً
+    const lucideScript = document.createElement('script');
+    lucideScript.src = 'https://unpkg.com';
+    lucideScript.onload = () => {
+        if (window.lucide) {
+            lucide.createIcons();
+        }
+    };
+    document.head.appendChild(lucideScript);
+
+    // 2. تحميل بقية المكتبات الخارجية بروابطها الكاملة
     [
         'https://cloudflare.com',
-        'https://unpkg.com',
         'https://jsdelivr.net',
         'https://cloudflare.com'
     ].forEach(u => {
@@ -216,6 +224,12 @@
     }
 
     loadCleanLabPlusModules();
+        window.addEventListener('load', () => {
+    if (window.lucide) {
+        lucide.createIcons();
+    }
+});
+        
 </script>
 
 </body>
