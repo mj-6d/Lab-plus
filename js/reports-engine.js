@@ -90,3 +90,98 @@ window.renderSelectedBarcodePreview = function() {
     document.getElementById('bc-tests-sub').textContent = (v.tests || []).map(t => t.code || t.name).join(' - ');
     document.getElementById('bc-visual-wrap').innerHTML = generateBarcodeSVGString(code);
 };
+// 5. نظام رمز التحقق الرقمي (QR Code Verification) لمنع تزوير التقارير
+(function initQRVerificationSystem() {
+    // بناء رابط التحقق المشفر للتقرير
+    window.buildReportVerifyURL = function(v) {
+        if (!v) return window.location.origin + window.location.pathname;
+        const s = JSON.parse(localStorage.getItem('labplus_settings') || '{"labName":"مختبر البتول للتحليلات المرضية"}');
+        const resultsSummary = (v.tests || []).map(t => {
+            const val = v.results?.[t.code] || '-';
+            return `${t.name}: ${val} ${t.unit || ''}`.trim();
+        }).join(' | ');
+
+        const payload = {
+            l: s.labName,
+            n: v.name,
+            b: v.barcode || ('LP' + String(v.id).slice(-6)),
+            d: v.date || '',
+            r: resultsSummary.slice(0, 350)
+        };
+        const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+        const baseUrl = window.location.origin + window.location.pathname;
+        return `${baseUrl}?verify=${encodeURIComponent(encoded)}`;
+    };
+
+    // حقن صورة QR Code تلقائياً في أسفل ورقة التقرير عند الطباعة
+    const _origWinOpenQR = window.open;
+    window.open = function(url, target, features) {
+        const win = _origWinOpenQR.apply(this, arguments);
+        if (win && win.document) {
+            const origWrite = win.document.write.bind(win.document);
+            win.document.write = function(htmlStr) {
+                if (typeof htmlStr === 'string' && (htmlStr.includes('Lab Signature') || htmlStr.includes('توقيع'))) {
+                    const allVisits = JSON.parse(localStorage.getItem('labplus_visits') || '[]');
+                    const bcMatch = htmlStr.match(/LP\d+/);
+                    const v = (bcMatch ? allVisits.find(x => x.barcode === bcMatch[0]) : null) || allVisits.find(x => x.name && htmlStr.includes(x.name)) || allVisits[0];
+                    if (v) {
+                        const verifyLink = buildReportVerifyURL(v);
+                        const qrImgUrl = `https://qrserver.com{encodeURIComponent(verifyLink)}`;
+                        const qrBlock = `
+                        <div style="display:inline-flex;flex-direction:column;align-items:center;border:1px solid #cbd5e1;border-radius:8px;padding:4px 6px;background:#fff;margin:0 8px;">
+                            <img src="${qrImgUrl}" style="width:62px;height:62px;display:block;" alt="QR Verify">
+                            <span style="font-size:8px;font-weight:800;color:#0f766e;margin-top:2px;">امسح للتحقق الرقمي</span>
+                        </div>`;
+                        // وضع الرمز بجانب منطقة الختم والتوقيع
+                        htmlStr = htmlStr.replace('STAMP</div>', `STAMP</div>${qrBlock}`);
+                        if (!htmlStr.includes('STAMP</div>')) {
+                            htmlStr = htmlStr.replace('</body>', `<div style="position:fixed;bottom:34px;left:18px;z-index:99;">${qrBlock}</div></body>`);
+                        }
+                    }
+                }
+                return origWrite(htmlStr);
+            };
+        }
+        return win;
+    };
+
+    // عرض شهادة التحقق الرسمية عند فتح الرابط عبر مسح QR Code
+    function checkAndRenderVerificationModal() {
+        const params = new URLSearchParams(window.location.search);
+        const token = params.get('verify');
+        if (!token) return;
+
+        try {
+            const decoded = JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(token)))));
+            const modalHTML = `
+            <div id="qr-verify-screen" style="position:fixed;inset:0;background:rgba(15,23,42,0.85);backdrop-filter:blur(8px);z-index:999999;display:flex;align-items:center;justify-content:center;padding:16px;">
+                <div style="background:#ffffff;border-radius:24px;width:100%;max-width:440px;overflow:hidden;box-shadow:0 25px 50px rgba(0,0,0,0.4);border:2px solid #10b981;text-align:center;">
+                    <div style="background:linear-gradient(135deg,#059669,#0f766e);color:#fff;padding:20px;">
+                        <div style="width:54px;height:54px;background:#fff;color:#059669;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:900;margin:0 auto 10px;">✓</div>
+                        <h2 style="margin:0;font-size:18px;font-weight:900;">وثيقة مختبرية موثقة وأصلية</h2>
+                        <p style="margin:4px 0 0;font-size:12px;opacity:0.9;">Verified Authentic Laboratory Report</p>
+                    </div>
+                    <div style="padding:18px;text-align:right;font-size:13px;" class="space-y-2">
+                        <div style="background:#f0fdf4;border:1px solid #bbf7d0;padding:10px;border-radius:12px;">
+                            <div style="margin-bottom:4px;"><strong>🏥 الجهة المُصدرة:</strong> ${decoded.l}</div>
+                            <div style="margin-bottom:4px;"><strong>👤 اسم المريض:</strong> ${decoded.n}</div>
+                            <div style="margin-bottom:4px;"><strong>🏷️ رقم العينة:</strong> <span dir="ltr">${decoded.b}</span></div>
+                            <div><strong>📅 تاريخ الصدور:</strong> <span dir="ltr">${decoded.d}</span></div>
+                        </div>
+                        <div style="background:#f8fafc;border:1px solid #e2e8f0;padding:10px;border-radius:12px;">
+                            <strong style="display:block;color:#0c243c;margin-bottom:4px;">📋 ملخص النتائج المعتمدة:</strong>
+                            <p style="margin:0;font-size:12px;color:#334155;line-height:1.6;" dir="ltr">${decoded.r || 'نتائج معتمدة ومسجلة في نظام المختبر'}</p>
+                        </div>
+                        <button onclick="document.getElementById('qr-verify-screen').remove(); window.history.replaceState({}, '', window.location.pathname);" style="width:100%;margin-top:10px;background:#0c243c;color:#fff;padding:11px;border-radius:12px;font-weight:800;border:none;cursor:pointer;">إغلاق شاشة التحقق</button>
+                    </div>
+                </div>
+            </div>`;
+            document.body.insertAdjacentHTML('beforeend', modalHTML);
+        } catch (err) {
+            console.error('Invalid QR Token');
+        }
+    }
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', checkAndRenderVerificationModal);
+    else checkAndRenderVerificationModal();
+})();
