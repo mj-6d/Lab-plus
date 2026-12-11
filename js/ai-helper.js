@@ -406,3 +406,110 @@ document.addEventListener('click', function(e) {
         }
     }, true);
 })();
+// ميزة الرسم البياني لتطور حالة المريض (Patient History Trend Chart)
+(function initPatientTrendChart() {
+    window.buildPatientTrendHTML = function(visit) {
+        if (!visit) return '';
+        const allVisits = JSON.parse(localStorage.getItem('labplus_visits') || '[]');
+        const cleanName = (visit.name || '').trim().toLowerCase();
+        const cleanPhone = (visit.phone || '').replace(/\D/g, '');
+
+        // جلب جميع زيارات نفس المريض مرتبة من الأقدم للأحدث
+        const history = allVisits.filter(v =>
+            (cleanName && (v.name || '').trim().toLowerCase() === cleanName) ||
+            (cleanPhone.length >= 7 && (v.phone || '').replace(/\D/g, '').endsWith(cleanPhone.slice(-8)))
+        ).sort((a, b) => Number(a.id) - Number(b.id));
+
+        if (history.length < 2) {
+            return `<div style="background:#f8fafc;border:1px dashed #cbd5e1;border-radius:12px;padding:10px;text-align:center;font-size:11px;color:#64748b;margin-top:8px;">
+                📈 <strong>منحنى تطور الحالة:</strong> هذه أول زيارة مسجلة لهذا المريض؛ سيظهر الرسم البياني تلقائياً عند زيارته القادمة للمقارنة.
+            </div>`;
+        }
+
+        // استخراج التحاليل التي تكررت مرتين على الأقل
+        const testSeries = {};
+        history.forEach(h => {
+            (h.tests || []).forEach(t => {
+                const code = (t.code || '').toUpperCase();
+                const val = parseFloat(h.results?.[t.code]);
+                if (code && !isNaN(val)) {
+                    if (!testSeries[code]) testSeries[code] = { name: t.name, unit: t.unit || '', points: [] };
+                    testSeries[code].points.push({ date: h.date || '', val });
+                }
+            });
+        });
+
+        const repeatable = Object.values(testSeries).filter(s => s.points.length >= 2);
+        if (repeatable.length === 0) return '';
+
+        const chartsHTML = repeatable.map(s => {
+            const pts = s.points;
+            const first = pts[0].val, last = pts[pts.length - 1].val;
+            const diff = (last - first).toFixed(2);
+            const trendBadge = last < first
+                ? `<span style="background:#dcfce7;color:#15803d;padding:2px 8px;border-radius:99px;font-weight:800;">انخفاض (${diff}) ↓</span>`
+                : (last > first
+                    ? `<span style="background:#fee2e2;color:#dc2626;padding:2px 8px;border-radius:99px;font-weight:800;">ارتفاع (+${diff}) ↑</span>`
+                    : `<span style="background:#e0f2fe;color:#0369a1;padding:2px 8px;border-radius:99px;font-weight:800;">مستقر (=)</span>`);
+
+            const minV = Math.min(...pts.map(p => p.val)) * 0.85;
+            const maxV = Math.max(...pts.map(p => p.val)) * 1.15 || 10;
+            const w = 320, h = 95, padX = 28, padY = 18;
+            const stepX = (w - padX * 2) / (pts.length - 1);
+
+            const coords = pts.map((p, idx) => {
+                const x = padX + idx * stepX;
+                const y = h - padY - ((p.val - minV) / (maxV - minV || 1)) * (h - padY * 2);
+                return { x, y, val: p.val, date: p.date };
+            });
+
+            const polyPoints = coords.map(c => `${c.x},${c.y}`).join(' ');
+            const dotsSVG = coords.map(c => `
+                <circle cx="${c.x}" cy="${c.y}" r="4.5" fill="#0f766e" stroke="#ffffff" stroke-width="1.5"/>
+                <text x="${c.x}" y="${c.y - 7}" text-anchor="middle" font-size="10" font-weight="800" fill="#0f172a">${c.val}</text>
+                <text x="${c.x}" y="${h - 2}" text-anchor="middle" font-size="8.5" fill="#64748b">${c.date.slice(0, 10)}</text>
+            `).join('');
+
+            return `
+            <div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:12px;padding:10px;margin-top:8px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                    <strong style="color:#0c243c;font-size:12.5px;">📈 مسار ${s.name} (${s.unit})</strong>
+                    ${trendBadge}
+                </div>
+                <svg viewBox="0 0 ${w} ${h}" style="width:100%;height:95px;background:#f8fafc;border-radius:8px;border:1px solid #e2e8f0;">
+                    <polyline fill="none" stroke="#0d9488" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${polyPoints}"/>
+                    ${dotsSVG}
+                </svg>
+            </div>`;
+        }).join('');
+
+        return `
+        <div id="patient-trend-printable" style="margin-top:10px;border-top:2px solid #0f766e;padding-top:8px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+                <strong style="color:#0f766e;font-size:13px;">📊 التطور الزمني للمريض (${visit.name}) — ${history.length} زيارات</strong>
+                <button type="button" onclick="printPatientTrendReport()" style="background:#0c243c;color:#fff;border:none;padding:5px 10px;border-radius:8px;font-size:11px;font-weight:bold;cursor:pointer;">🖨️ طباعة المنحنى</button>
+            </div>
+            ${chartsHTML}
+        </div>`;
+    };
+
+    window.printPatientTrendReport = function() {
+        const area = document.getElementById('patient-trend-printable');
+        if (!area) return;
+        const s = JSON.parse(localStorage.getItem('labplus_settings') || '{"labName":"مختبر البتول للتحليلات المرضية"}');
+        const win = window.open('', '_blank');
+        win.document.write(`<html lang="ar" dir="rtl"><head><title>منحنى تطور الحالة</title><style>body{font-family:Tahoma,sans-serif;padding:16px;-webkit-print-color-adjust:exact;}button{display:none!important;}</style></head><body><h2 style="text-align:center;color:#0c243c;margin-bottom:4px;">${s.labName}</h2><p style="text-align:center;color:#475569;font-size:12px;margin-top:0;">تقرير المتابعة الدورية ومنحنى تطور النتائج المخبرية</p>${area.innerHTML}<script>window.print();<\/script></body></html>`);
+        win.document.close();
+    };
+
+    // دمج المنحنى تلقائياً داخل نافذة تفسير النتائج الذكية
+    const _origInterpret = window.runSmartLabInterpretation;
+    window.runSmartLabInterpretation = function() {
+        if (typeof _origInterpret === 'function') _origInterpret();
+        const out = document.getElementById('ai-analysis-output');
+        const vid = Number(document.getElementById('ai-visit-select')?.value);
+        const allVisits = JSON.parse(localStorage.getItem('labplus_visits') || '[]');
+        const v = allVisits.find(x => Number(x.id) === vid);
+        if (out && v) out.insertAdjacentHTML('beforeend', buildPatientTrendHTML(v));
+    };
+})();
