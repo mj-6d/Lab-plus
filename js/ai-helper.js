@@ -339,3 +339,70 @@ document.addEventListener('click', function(e) {
         }
     }).observe(document.body, { childList: true, subtree: true });
 })();
+// ميزة المدقق الذكي للقيم الحرجة والمنطقية (Critical & Logic Delta Check)
+(function initSmartCriticalValidator() {
+    const rules = {
+        'FBS':  { cLow: 50,  cHigh: 450, mMin: 15,  mMax: 1200, name: 'سكر الصائم' },
+        'GLU':  { cLow: 50,  cHigh: 450, mMin: 15,  mMax: 1200, name: 'السكر' },
+        'RBS':  { cLow: 50,  cHigh: 500, mMin: 15,  mMax: 1200, name: 'السكر العشوائي' },
+        'HBA1C':{ cLow: 3.5, cHigh: 15,  mMin: 2.5, mMax: 25,   name: 'السكر التراكمي', decHint: true },
+        'HB':   { cLow: 7.0, cHigh: 20.0,mMin: 2.0, mMax: 28,   name: 'الهيموغلوبين', decHint: true },
+        'HGB':  { cLow: 7.0, cHigh: 20.0,mMin: 2.0, mMax: 28,   name: 'الهيموغلوبين', decHint: true },
+        'PLT':  { cLow: 40,  cHigh: 900, mMin: 5,   mMax: 2000, name: 'الصفائح الدموية' },
+        'WBC':  { cLow: 2.0, cHigh: 35.0,mMin: 0.2, mMax: 300,  name: 'كريات الدم البيضاء', decHint: true },
+        'K':    { cLow: 2.8, cHigh: 6.2, mMin: 1.5, mMax: 10,   name: 'البوتاسيوم', decHint: true },
+        'NA':   { cLow: 120, cHigh: 160, mMin: 90,  mMax: 200,  name: 'الصوديوم' },
+        'CA':   { cLow: 6.5, cHigh: 13.0,mMin: 3.0, mMax: 20,   name: 'الكالسيوم', decHint: true },
+        'CREAT':{ cLow: 0.2, cHigh: 5.0, mMin: 0.1, mMax: 30,   name: 'الكرياتينين', decHint: true },
+        'UREA': { cLow: 5,   cHigh: 150, mMin: 2,   mMax: 500,  name: 'اليوريا' },
+        'TSH':  { cLow: 0.05,cHigh: 25,  mMin: 0.001,mMax: 150, name: 'هرمون الغدة الدرقية', decHint: true }
+    };
+
+    document.addEventListener('input', function(e) {
+        const inp = e.target;
+        if (!inp || !inp.id || !inp.id.startsWith('res-val-')) return;
+
+        const code = inp.id.replace('res-val-', '').toUpperCase();
+        const val = parseFloat(inp.value);
+        const container = inp.closest('td, div') || inp.parentElement;
+        let alertBox = container.querySelector('.smart-val-alert');
+
+        if (isNaN(val) || !rules[code]) {
+            if (alertBox) alertBox.remove();
+            inp.style.boxShadow = '';
+            return;
+        }
+
+        const r = rules[code];
+        let msg = '';
+        let type = '';
+
+        // 1. فحص المنطقية ونسيان الفارزة العشرية
+        if (val < r.mMin || val > r.mMax) {
+            type = 'logic';
+            const suggested = (val > r.mMax && r.decHint) ? ` (هل تقصد ${(val / 10).toFixed(1)}؟)` : '';
+            msg = `⚠️ قيمة غير منطقية لـ ${r.name}${suggested}`;
+        }
+        // 2. فحص القيم الحرجة سريرياً
+        else if (val <= r.cLow || val >= r.cHigh) {
+            type = 'critical';
+            msg = `🚨 قيمة حرجة (${val})! يُرجى التأكد وإبلاغ الطبيب فوراً`;
+        }
+
+        if (msg) {
+            if (!alertBox) {
+                alertBox = document.createElement('div');
+                alertBox.className = 'smart-val-alert';
+                container.appendChild(alertBox);
+            }
+            const isCrit = type === 'critical';
+            inp.style.borderColor = isCrit ? '#dc2626' : '#d97706';
+            inp.style.boxShadow = isCrit ? '0 0 0 3px rgba(220,38,38,0.2)' : '0 0 0 3px rgba(217,119,6,0.2)';
+            alertBox.style.cssText = `margin-top:4px;padding:4px 8px;border-radius:6px;font-size:10.5px;font-weight:800;background:${isCrit ? '#fef2f2' : '#fffbeb'};color:${isCrit ? '#b91c1c' : '#b45309'};border:1px solid ${isCrit ? '#fecaca' : '#fde68a'};`;
+            alertBox.textContent = msg;
+        } else {
+            if (alertBox) alertBox.remove();
+            inp.style.boxShadow = '';
+        }
+    }, true);
+})();
