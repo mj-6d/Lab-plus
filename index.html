@@ -179,27 +179,42 @@
         </div>
     </main>
     <script>
-        [
-            'https://cloudflare.com' + 'html2canvas/1.4.1/html2canvas.min.js',
-            'https://unpkg.com' + 'lucide@latest',
-            'https://jsdelivr.net' + 'tesseract.js@5/dist/tesseract.min.js'
-        ].forEach(u => { const s = document.createElement('script'); s.src = u; document.head.appendChild(s); });
-    </script>
+    // 1. تحميل المكتبات الخارجية
+    [
+        'https://cloudflare.com',
+        'https://unpkg.com',
+        'https://jsdelivr.net'
 
-        (function loadCleanLabPlusModules() {
-            const v = Date.now();
-            [
-                'js/app.js',
-                'js/fix.js',
-                'js/js/stats.js',
-                'js/archive.js',
-                'js/whatsapp.js',
-                'js/doctors.js',
-                'js/ai-helper.js',
-                'js/reports-engine.js',
-                'js/ui-core.js'
-            ].forEach(src => document.write('<script src="' + src + '?v=' + v + '"><\/script>'));
-        })();
-    </script>
+    ].forEach(u => {
+        const s = document.createElement('script');
+        s.src = u;
+        document.head.appendChild(s);
+    });
+
+    // 2. تحميل ملفات النظام بالترتيب الصحيح
+    function loadCleanLabPlusModules() {
+        const v = Date.now();
+        const modules = [
+            'js/app.js',
+            'js/fix.js',
+            'js/stats.js',
+            'js/archive.js',
+            'js/whatsapp.js',
+            'js/doctors.js',
+            'js/ai-helper.js',
+            'js/reports-engine.js',
+            'js/ui-core.js'
+        ];
+
+        modules.forEach(src => {
+            const script = document.createElement('script');
+            script.src = `${src}?v=${v}`;
+            script.async = false;
+            document.body.appendChild(script);
+        });
+    }
+
+    loadCleanLabPlusModules();
+</script>
 </body>
 </html>
