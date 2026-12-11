@@ -1,10 +1,10 @@
 window.openLabAIModal = function() {
-    const sb = document.getElementById('sidebar');
-    if (sb && !sb.classList.contains('translate-x-full')) sb.classList.add('translate-x-full');
-    document.getElementById('mobile-overlay')?.classList.add('hidden');
+    const sb = document.getElementById('sidebar') || document.querySelector('aside');
+    if (sb) { sb.style.transform = 'translateX(100%)'; sb.dataset.isOpen = '0'; }
+    const tBtn = document.getElementById('custom-menu-toggle');
+    if (tBtn) tBtn.innerHTML = '☰ القائمة';
 
-    let modal = document.getElementById('ai-helper-modal');
-    if (modal) modal.remove();
+    document.getElementById('ai-helper-modal')?.remove();
 
     const allVisits = JSON.parse(localStorage.getItem('labplus_visits') || '[]');
     const testsList = JSON.parse(localStorage.getItem('labplus_tests') || '[]');
@@ -12,103 +12,229 @@ window.openLabAIModal = function() {
 
     const html = `
     <div id="ai-helper-modal" style="position:fixed;inset:0;background:rgba(15,23,42,0.65);z-index:99999;display:flex;align-items:center;justify-content:center;padding:12px;overflow-y:auto;">
-        <div style="background:#ffffff;border-radius:18px;width:100%;max-width:540px;box-shadow:0 20px 40px rgba(0,0,0,0.25);overflow:hidden;margin:auto;">
-            <div style="background:linear-gradient(135deg,#0f766e,#1e3a8a);color:#ffffff;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;">
-                <h3 style="font-size:17px;font-weight:800;margin:0;">🧠 المساعد الذكي وتفسير النتائج | Lab+ AI</h3>
-                <button onclick="document.getElementById('ai-helper-modal').remove()" style="background:#ef4444;color:#000;width:40px;height:32px;border-radius:8px;font-size:22px;font-weight:900;border:1.5px solid #991b1b;cursor:pointer;">&times;</button>
+        <div style="background:#ffffff;border-radius:20px;width:100%;max-width:550px;box-shadow:0 20px 40px rgba(0,0,0,0.25);overflow:hidden;margin:auto;">
+            <div style="background:linear-gradient(135deg,#0f766e,#1e3a8a);color:#ffffff;padding:15px 20px;display:flex;align-items:center;justify-content:space-between;">
+                <h3 style="font-size:16px;font-weight:800;margin:0;">🧠 المساعد الذكي واستنساخ الفورمات | Lab+ AI</h3>
+                <button onclick="document.getElementById('ai-helper-modal').remove()" style="background:#ef4444;color:#000;width:38px;height:30px;border-radius:8px;font-size:20px;font-weight:900;border:none;cursor:pointer;">&times;</button>
             </div>
-            <div style="padding:16px;max-height:82vh;overflow-y:auto;font-size:12px;" class="space-y-3">
-                ${lowStock.length > 0 ? `
-                <div style="background:#fef2f2;border:1px solid #fecaca;padding:10px;border-radius:12px;">
-                    <strong style="color:#b91c1c;display:block;margin-bottom:4px;">⚠️ تنبيه المخزون الذكي (مواد أوشكت على النفاد):</strong>
-                    <span style="color:#7f1d1d;">${lowStock.map(x => `${x.name} (المتبقي: ${x.stock})`).join(' — ')}</span>
-                </div>` : ''}
 
-                <div style="background:#f8fafc;border:1px solid #e2e8f0;padding:12px;border-radius:12px;" class="space-y-2">
-                    <label style="display:block;font-weight:800;color:#1e293b;">اختر زيارة المريض لقراءة وتحليل نتائجه مخبرياً:</label>
-                    <select id="ai-visit-select" onchange="runSmartLabInterpretation()" style="width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:9px;background:#ffffff;font-weight:bold;">
-                        ${allVisits.length === 0 ? '<option value="">لا توجد زيارات مسجلة</option>' : allVisits.map(v => `<option value="${v.id}">${v.name} — (${v.date || ''})</option>`).join('')}
-                    </select>
+            <div style="display:grid;grid-template-columns:1fr 1fr;background:#f1f5f9;padding:6px;gap:6px;border-bottom:1px solid #cbd5e1;">
+                <button type="button" id="tab-ai-results" onclick="switchLabAITab('results')" style="background:#0f766e;color:#fff;padding:8px;border-radius:10px;font-weight:800;font-size:12px;border:none;cursor:pointer;">🔬 تفسير النتائج والمخزون</button>
+                <button type="button" id="tab-ai-cloner" onclick="switchLabAITab('cloner')" style="background:#ffffff;color:#334155;padding:8px;border-radius:10px;font-weight:800;font-size:12px;border:1px solid #cbd5e1;cursor:pointer;">🖼️ إنشاء فورمة من صورة</button>
+            </div>
+
+            <div style="padding:16px;max-height:78vh;overflow-y:auto;font-size:12px;">
+                <div id="ai-panel-results" class="space-y-3">
+                    ${lowStock.length > 0 ? `<div style="background:#fef2f2;border:1px solid #fecaca;padding:10px;border-radius:12px;"><strong style="color:#b91c1c;display:block;margin-bottom:4px;">⚠️ تنبيه المخزون الذكي:</strong><span style="color:#7f1d1d;">${lowStock.map(x => `${x.name} (${x.stock})`).join(' — ')}</span></div>` : ''}
+                    <div style="background:#f8fafc;border:1px solid #e2e8f0;padding:12px;border-radius:12px;">
+                        <label style="display:block;font-weight:800;color:#1e293b;margin-bottom:6px;">اختر المريض لتفسير نتائجه مخبرياً:</label>
+                        <select id="ai-visit-select" onchange="runSmartLabInterpretation()" style="width:100%;">
+                            ${allVisits.length === 0 ? '<option value="">لا توجد زيارات مسجلة</option>' : allVisits.map(v => `<option value="${v.id}">${v.name} — (${v.date || ''})</option>`).join('')}
+                        </select>
+                    </div>
+                    <div id="ai-analysis-output" class="space-y-2"></div>
                 </div>
 
-                <div id="ai-analysis-output" class="space-y-2"></div>
-                <p style="font-size:10px;color:#64748b;text-align:center;margin-top:8px;">* هذا التحليل استرشادي لمساعدة المحلل المخبري ولا يُغني عن التقييم السريري للطبيب المختص.</p>
+                <div id="ai-panel-cloner" style="display:none;" class="space-y-3">
+                    <div style="background:#f0fdfa;border:1.5px dashed #0d9488;padding:14px;border-radius:14px;text-align:center;">
+                        <p style="font-weight:800;color:#0f766e;font-size:13px;margin:0 0 6px;">📸 ارفع صورة أي فورمة تحاليل جاهزة</p>
+                        <p style="color:#475569;font-size:11px;margin:0 0 10px;">سيتم تحليل الألوان، قص الشعار، واستخراج اسم المختبر منها.</p>
+                        <input type="file" id="ai-form-image-input" accept="image/*" onchange="analyzeFormImageWithAI(event)" style="width:100%;background:#fff;padding:6px;border-radius:8px;">
+                    </div>
+
+                    <div id="ai-cloner-preview-box" style="display:none;background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:12px;" class="space-y-2">
+                        <div style="display:flex;align-items:center;gap:10px;">
+                            <img id="ai-uploaded-thumb" style="width:65px;height:85px;object-fit:cover;border-radius:8px;border:1px solid #94a3b8;">
+                            <div style="flex:1;" class="space-y-1">
+                                <p id="ai-cloner-status" style="font-weight:800;color:#0f766e;margin:0;">⏳ جاري التحليل...</p>
+                                <div style="display:flex;align-items:center;gap:8px;font-size:11px;">
+                                    <span>اللون المستخرج:</span>
+                                    <input type="color" id="ai-detected-color" value="#0c243c" style="width:36px;height:24px;border:none;cursor:pointer;">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div style="background:#fff;border:1px solid #e2e8f0;padding:8px;border-radius:10px;" class="space-y-2">
+                            <label style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:bold;cursor:pointer;">
+                                <input type="checkbox" id="ai-apply-labname" checked> استبدال اسم المختبر بالنص المستخرج من الصورة
+                            </label>
+                            <input type="text" id="ai-detected-labname" style="width:100%;font-size:12px;" placeholder="اسم المختبر المستخرج...">
+
+                            <label style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:bold;cursor:pointer;margin-top:4px;">
+                                <input type="checkbox" id="ai-apply-logo" checked> اعتماد الشعار المقصوص من زاوية الصورة
+                            </label>
+                            <div style="display:flex;align-items:center;gap:8px;">
+                                <img id="ai-cropped-logo-preview" style="width:45px;height:45px;object-fit:contain;border:1px dashed #94a3b8;border-radius:8px;background:#f8fafc;">
+                                <select id="ai-logo-corner" onchange="reCropLogoCorner()" style="font-size:11px;flex:1;">
+                                    <option value="left">قص الشعار من الزاوية اليسرى</option>
+                                    <option value="right">قص الشعار من الزاوية اليمنى</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+                            <div>
+                                <label style="font-size:10px;font-weight:bold;">نمط الجدول:</label>
+                                <select id="ai-detected-style" style="width:100%;">
+                                    <option value="batoul">★ تصميم مزدوج (عربي/إنجليزي)</option>
+                                    <option value="custom">★ تصميم مخصص بألوان الصورة</option>
+                                    <option value="1">1. كلاسيكي ملون</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label style="font-size:10px;font-weight:bold;">اتجاه الفحوصات:</label>
+                                <select id="ai-detected-dir" style="width:100%;">
+                                    <option value="ltr">يسار لليمين (English)</option>
+                                    <option value="rtl">يمين لليسار (عربي)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <input type="text" id="ai-detected-subtitle" style="width:100%;font-size:11px;" placeholder="العنوان الإنجليزي الفرعي (اختياري)">
+                        <button type="button" onclick="applyClonedFormDesign()" style="width:100%;background:linear-gradient(135deg,#0f766e,#0284c7);color:#fff;padding:11px;border-radius:10px;font-weight:800;font-size:13px;border:none;cursor:pointer;">✨ اعتماد وتطبيق الفورمة والاسم والشعار</button>
+                    </div>
+                </div>
             </div>
         </div>
     </div>`;
     document.body.insertAdjacentHTML('beforeend', html);
     runSmartLabInterpretation();
 };
+
+window.switchLabAITab = function(tab) {
+    const isRes = tab === 'results';
+    document.getElementById('ai-panel-results').style.display = isRes ? 'block' : 'none';
+    document.getElementById('ai-panel-cloner').style.display = isRes ? 'none' : 'block';
+    document.getElementById('tab-ai-results').style.background = isRes ? '#0f766e' : '#ffffff';
+    document.getElementById('tab-ai-results').style.color = isRes ? '#ffffff' : '#334155';
+    document.getElementById('tab-ai-cloner').style.background = !isRes ? '#0f766e' : '#ffffff';
+    document.getElementById('tab-ai-cloner').style.color = !isRes ? '#ffffff' : '#334155';
+};
+
+window._lastUploadedFormImg = null;
+window.reCropLogoCorner = function() {
+    const img = window._lastUploadedFormImg;
+    if (!img) return;
+    const corner = document.getElementById('ai-logo-corner')?.value || 'left';
+    const c = document.createElement('canvas');
+    const size = Math.min(img.width * 0.22, img.height * 0.16, 220);
+    c.width = size; c.height = size;
+    const ctx = c.getContext('2d');
+    const sx = corner === 'left' ? 10 : (img.width - size - 10);
+    ctx.drawImage(img, Math.max(0, sx), 10, size, size, 0, 0, size, size);
+    document.getElementById('ai-cropped-logo-preview').src = c.toDataURL('image/png');
+};
+window.analyzeFormImageWithAI = function(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const box = document.getElementById('ai-cloner-preview-box');
+    const status = document.getElementById('ai-cloner-status');
+    box.style.display = 'block';
+    status.textContent = '⏳ جاري تحليل الألوان وقص الشعار...';
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        document.getElementById('ai-uploaded-thumb').src = e.target.result;
+        const img = new Image();
+        img.onload = function() {
+            window._lastUploadedFormImg = img;
+            reCropLogoCorner();
+
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = 100; canvas.height = 100;
+            ctx.drawImage(img, 0, 0, 100, 100);
+            const data = ctx.getImageData(0, 0, 100, 25).data;
+            let rSum = 0, gSum = 0, bSum = 0, count = 0;
+            for (let i = 0; i < data.length; i += 4) {
+                const r = data[i], g = data[i + 1], b = data[i + 2];
+                if (!(r > 225 && g > 225 && b > 225)) { rSum += r; gSum += g; bSum += b; count++; }
+            }
+            if (count > 0) {
+                document.getElementById('ai-detected-color').value = '#' + [rSum/count, gSum/count, bSum/count].map(x => Math.round(x).toString(16).padStart(2,'0')).join('');
+            }
+
+            if (typeof Tesseract !== 'undefined') {
+                status.textContent = '⏳ جاري قراءة اسم المختبر (عربي / إنجليزي)...';
+                Tesseract.recognize(e.target.result, 'ara+eng').then(({ data: { text } }) => {
+                    const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 3);
+                    const arLine = lines.find(l => /[\u0600-\u06FF]/.test(l));
+                    const enLine = lines.find(l => /^[A-Za-z\s&.-]+$/.test(l));
+                    if (arLine) document.getElementById('ai-detected-labname').value = arLine.slice(0, 55);
+                    if (enLine) document.getElementById('ai-detected-subtitle').value = enLine.slice(0, 60);
+                    status.textContent = '✅ اكتمل التحليل! راجع الاسم والشعار أدناه:';
+                }).catch(() => { status.textContent = '✅ تم استخراج الألوان وقص الشعار!'; });
+            } else {
+                status.textContent = '✅ تم استخراج الألوان وقص الشعار!';
+            }
+        };
+        img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+};
+
+window.applyClonedFormDesign = function() {
+    const d = (typeof getReportDesign === 'function') ? getReportDesign() : {};
+    const s = JSON.parse(localStorage.getItem('labplus_settings') || '{"labName":"مختبر البتول للتحليلات المرضية والهرمونات","address":"العراق - ذي قار - الغراف","phone":"07800000000"}');
+
+    d.themeColor = document.getElementById('ai-detected-color')?.value || '#0c243c';
+    d.tableStyle = document.getElementById('ai-detected-style')?.value || 'custom';
+    d.testNameDir = document.getElementById('ai-detected-dir')?.value || 'ltr';
+
+    const sub = document.getElementById('ai-detected-subtitle')?.value.trim();
+    if (sub) d.subTitleEn = sub;
+
+    if (document.getElementById('ai-apply-logo')?.checked) {
+        const cropped = document.getElementById('ai-cropped-logo-preview')?.src;
+        if (cropped && cropped.startsWith('data:image')) d.logoImg = cropped;
+    }
+
+    if (document.getElementById('ai-apply-labname')?.checked) {
+        const newName = document.getElementById('ai-detected-labname')?.value.trim();
+        if (newName) {
+            s.labName = newName;
+            localStorage.setItem('labplus_settings', JSON.stringify(s));
+        }
+    }
+
+    localStorage.setItem('labplus_report_design', JSON.stringify(d));
+    alert('✅ تم اعتماد الفورمة والاسم والشعار الجديد بنجاح!');
+    document.getElementById('ai-helper-modal')?.remove();
+
+    const allVisits = JSON.parse(localStorage.getItem('labplus_visits') || '[]');
+    if (allVisits.length > 0 && typeof printCustomLabReport === 'function') printCustomLabReport(allVisits[0]);
+};
+
 window.runSmartLabInterpretation = function() {
     const out = document.getElementById('ai-analysis-output');
     if (!out) return;
-
     const vid = Number(document.getElementById('ai-visit-select')?.value);
     const allVisits = JSON.parse(localStorage.getItem('labplus_visits') || '[]');
     const v = allVisits.find(x => Number(x.id) === vid);
-    if (!v) {
-        out.innerHTML = '<p style="text-align:center;color:#94a3b8;padding:16px;">لا توجد بيانات لعرضها.</p>';
-        return;
-    }
+    if (!v) { out.innerHTML = '<p style="text-align:center;color:#94a3b8;padding:16px;">لا توجد بيانات لعرضها.</p>'; return; }
 
-    const knowledgeTips = {
-        'FBS': { high: 'ارتفاع سكر الصائم قد يشير إلى مقدمات السكري أو داء السكري؛ يُنصح بمطابقته مع فحص التراكمي (HbA1c).', low: 'انخفاض مستوى السكر في الدم (Hypoglycemia) يستدعي الانتباه الفوري.' },
-        'HBA1C': { high: 'ارتفاع السكر التراكمي يعكس ارتفاع معدل السكر خلال آخر 3 أشهر.', low: 'مستوى التراكمي ضمن النطاق المنخفض/الطبيعي.' },
-        'TSH': { high: 'ارتفاع هرمون TSH قد يشير إلى قصور في نشاط الغدة الدرقية؛ يُنصح بمراجعة Free T4.', low: 'انخفاض هرمون TSH قد يشير إلى فرط نشاط الغدة الدرقية؛ يُنصح بمراجعة Free T3 و Free T4.' },
-        'VITD': { high: 'مستوى فيتامين D3 مرتفع؛ يُنصح بمراجعة جرعات المكملات.', low: 'نقص فيتامين D3 شائع وقد يرتبط بالإرهاق وآلام العظام؛ يُنصح باستشارة الطبيب لتحديد الجرعة التعويضية.' },
-        'FERRITIN': { high: 'ارتفاع مخزون الحديد (Ferritin) قد يرتبط بزيادة الحديد أو وجود التهاب نشط في الجسم.', low: 'انخفاض مخزون الحديد يشير إلى استنزاف مخزون الحديد بالجسم حتى قبل هبوط الهيموغلوبين.' },
-        'HB': { high: 'ارتفاع الهيموغلوبين قد يرتبط بالجفاف أو زيادة كريات الدم الحمراء.', low: 'انخفاض الهيموغلوبين يشير إلى فقر الدم (Anemia)؛ يُنصح بفحص مخزون الحديد وفيتامين B12.' }
-    };
-
-    let itemsHTML = '';
-    (v.tests || []).forEach(t => {
-        const rawVal = v.results?.[t.code];
-        const numVal = parseFloat(rawVal);
-        const rangeStr = (typeof getEffectiveRange === 'function') ? getEffectiveRange(t, v.gender) : (t.range || '');
-        const match = rangeStr.match(/([\d.]+)\s*[-–]\s*([\d.]+)/);
-
-        let statusBadge = '<span style="background:#f1f5f9;color:#475569;padding:2px 8px;border-radius:99px;font-weight:bold;">بانتظار النتيجة</span>';
-        let noteText = '';
-        const codeKey = (t.code || '').toUpperCase();
-
-        if (rawVal && !isNaN(numVal) && match) {
-            const min = parseFloat(match[1]);
-            const max = parseFloat(match[2]);
-            if (numVal > max) {
-                statusBadge = '<span style="background:#fee2e2;color:#dc2626;padding:2px 8px;border-radius:99px;font-weight:800;">مرتفع High ↑</span>';
-                noteText = knowledgeTips[codeKey]?.high || 'القيمة أعلى من المعدل الطبيعي المرجعي لهذا الفحص.';
-            } else if (numVal < min) {
-                statusBadge = '<span style="background:#fef3c7;color:#d97706;padding:2px 8px;border-radius:99px;font-weight:800;">منخفض Low ↓</span>';
-                noteText = knowledgeTips[codeKey]?.low || 'القيمة أقل من المعدل الطبيعي المرجعي لهذا الفحص.';
-            } else {
-                statusBadge = '<span style="background:#dcfce7;color:#15803d;padding:2px 8px;border-radius:99px;font-weight:800;">طبيعي Normal ✓</span>';
-                noteText = 'النتيجة ضمن المعدل الطبيعي المرجعي.';
-            }
-        } else if (rawVal) {
-            statusBadge = `<span style="background:#e0f2fe;color:#0369a1;padding:2px 8px;border-radius:99px;font-weight:bold;">النتيجة: ${rawVal}</span>`;
+    out.innerHTML = (v.tests || []).map(t => {
+        const raw = v.results?.[t.code], num = parseFloat(raw);
+        const rng = (typeof getEffectiveRange === 'function') ? getEffectiveRange(t, v.gender) : (t.range || '');
+        const m = rng.match(/([\d.]+)\s*[-–]\s*([\d.]+)/);
+        let badge = '<span style="background:#f1f5f9;color:#475569;padding:2px 8px;border-radius:99px;font-weight:bold;">بانتظار النتيجة</span>';
+        if (raw && !isNaN(num) && m) {
+            if (num > parseFloat(m[2])) badge = '<span style="background:#fee2e2;color:#dc2626;padding:2px 8px;border-radius:99px;font-weight:800;">مرتفع ↑</span>';
+            else if (num < parseFloat(m[1])) badge = '<span style="background:#fef3c7;color:#d97706;padding:2px 8px;border-radius:99px;font-weight:800;">منخفض ↓</span>';
+            else badge = '<span style="background:#dcfce7;color:#15803d;padding:2px 8px;border-radius:99px;font-weight:800;">طبيعي ✓</span>';
         }
-
-        itemsHTML += `
-        <div style="border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;background:#ffffff;margin-bottom:6px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-                <strong style="color:#0f172a;font-size:13px;">${t.name}</strong>
-                ${statusBadge}
-            </div>
-            <div style="font-size:11px;color:#475569;">النتيجة المسجلة: <strong>${rawVal || 'لم تُدخل بعد'}</strong> ${t.unit || ''} | المعدل الطبيعي: <strong>${rangeStr || '-'}</strong></div>
-            ${noteText ? `<p style="margin:5px 0 0;font-size:11px;color:#0f766e;background:#f0fdfa;padding:6px 8px;border-radius:6px;">💡 ${noteText}</p>` : ''}
-        </div>`;
-    });
-
-    out.innerHTML = itemsHTML || '<p style="text-align:center;color:#94a3b8;">لا توجد تحاليل مسجلة في هذه الزيارة.</p>';
+        return `<div style="border:1px solid #e2e8f0;border-radius:12px;padding:10px;background:#fff;margin-bottom:6px;"><div style="display:flex;justify-content:space-between;align-items:center;"><strong>${t.name}</strong>${badge}</div><div style="font-size:11px;color:#475569;margin-top:3px;">النتيجة: <strong>${raw||'-'}</strong> ${t.unit||''} | الطبيعي: <strong>${rng||'-'}</strong></div></div>`;
+    }).join('') || '<p style="text-align:center;color:#94a3b8;">لا توجد تحاليل مسجلة.</p>';
 };
 
-setInterval(() => {
-    document.querySelectorAll('button, a').forEach(el => {
-        if (el.dataset.aiBound) return;
-        const txt = (el.textContent || '').trim();
-        if (txt.includes('الذكاء الاصطناعي') || txt.includes('AI Analysis')) {
-            el.dataset.aiBound = '1';
-            el.setAttribute('onclick', 'openLabAIModal(); return false;');
-        }
-    });
-}, 500);
+document.addEventListener('click', function(e) {
+    const el = e.target.closest('button, a');
+    if (!el) return;
+    const txt = (el.textContent || '').trim();
+    if (txt.includes('الذكاء الاصطناعي') || txt.includes('الأدوات الذكية') || txt.includes('الادوات الذكية') || txt.includes('AI Analysis')) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        openLabAIModal();
+    }
+}, true);
