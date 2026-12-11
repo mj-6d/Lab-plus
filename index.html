@@ -179,9 +179,9 @@
         </div>
     </main>
 <script>
-    // 1. تحميل وتفعيل مكتبة الأيقونات فور جاهزيتها تماماً
+    // 1. تحميل وتفعيل مكتبة الأيقونات فور جاهزيتها
     const lucideScript = document.createElement('script');
-    lucideScript.src = 'https://unpkg.com';
+    lucideScript.src = 'https://unpkg.com' + '/lucide@latest/dist/umd/lucide.min.js';
     lucideScript.onload = () => {
         if (window.lucide) {
             lucide.createIcons();
@@ -191,16 +191,16 @@
 
     // 2. تحميل بقية المكتبات الخارجية بروابطها الكاملة
     [
-        'https://cloudflare.com',
-        'https://jsdelivr.net',
-        'https://cloudflare.com'
+        'https://cloudflare.com' + '/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
+        'https://jsdelivr.net' + '/npm/tesseract.js@5/dist/tesseract.min.js',
+        'https://cloudflare.com' + '/ajax/libs/qrcodejs/1.0.0/qrcode.min.js'
     ].forEach(u => {
         const s = document.createElement('script');
         s.src = u;
         document.head.appendChild(s);
     });
 
-    // 2. تحميل ملفات النظام بالترتيب الصحيح
+    // 3. تحميل ملفات النظام بالترتيب الصحيح
     function loadCleanLabPlusModules() {
         const v = Date.now();
         const modules = [
@@ -217,15 +217,13 @@
 
         modules.forEach(src => {
             const script = document.createElement('script');
-            script.src = `${src}?v=${v}`;
+            script.src = src + '?v=' + v;
             script.async = false;
             document.body.appendChild(script);
         });
     }
 
     loadCleanLabPlusModules();
-        
 </script>
-
 </body>
 </html>
