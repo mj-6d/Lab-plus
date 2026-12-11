@@ -179,12 +179,13 @@
         </div>
     </main>
     <script>
-    // 1. تحميل المكتبات الخارجية
+<script>
+    // 1. تحميل المكتبات الخارجية كاملة مع مكتبة الباركود QRCode
     [
         'https://cloudflare.com',
         'https://unpkg.com',
-        'https://jsdelivr.net'
-
+        'https://jsdelivr.net',
+        'https://cloudflare.com'
     ].forEach(u => {
         const s = document.createElement('script');
         s.src = u;
@@ -216,5 +217,6 @@
 
     loadCleanLabPlusModules();
 </script>
+
 </body>
 </html>
