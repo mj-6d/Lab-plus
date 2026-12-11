@@ -120,3 +120,61 @@ function upgradeIconsOnce(root = document.body) {
 
 document.addEventListener('DOMContentLoaded', () => { setupCleanSidebar(); upgradeIconsOnce(); });
 new MutationObserver(() => { setupCleanSidebar(); upgradeIconsOnce(); }).observe(document.documentElement, { childList: true, subtree: true });
+// 4. تفعيل البحث الفوري بالاسم أو الباركود أو الهاتف وإظهار النتائج فوق البطاقات
+(function bindInstantGlobalSearch() {
+    function attachSearch() {
+        const searchInp = document.querySelector('input[placeholder*="بحث عن مريض"], input[id*="search"]');
+        if (!searchInp || searchInp.dataset.instantSearchReady) return;
+        searchInp.dataset.instantSearchReady = '1';
+
+        const parent = searchInp.parentElement;
+        if (parent) {
+            parent.style.position = 'relative';
+            parent.style.zIndex = '99950';
+        }
+
+        let drop = document.getElementById('labplus-instant-search-drop');
+        if (!drop) {
+            drop = document.createElement('div');
+            drop.id = 'labplus-instant-search-drop';
+            drop.style.cssText = 'position:absolute;top:105%;right:0;left:0;background:#ffffff;border:1.5px solid #0f766e;border-radius:14px;box-shadow:0 15px 35px rgba(15,23,42,0.25);max-height:280px;overflow-y:auto;z-index:99999;display:none;padding:6px;';
+            parent.appendChild(drop);
+        }
+
+        searchInp.addEventListener('input', function() {
+            const q = (this.value || '').trim().toLowerCase();
+            if (!q) {
+                drop.style.display = 'none';
+                return;
+            }
+            const allVisits = JSON.parse(localStorage.getItem('labplus_visits') || '[]');
+            const matches = allVisits.filter(v =>
+                (v.name && v.name.toLowerCase().includes(q)) ||
+                (v.barcode && v.barcode.toLowerCase().includes(q)) ||
+                (v.phone && v.phone.includes(q))
+            );
+
+            if (matches.length === 0) {
+                drop.innerHTML = '<div style="padding:12px;text-align:center;color:#64748b;font-size:12px;">لا توجد نتائج مطابقة لهذا البحث</div>';
+            } else {
+                drop.innerHTML = matches.slice(0, 10).map(v => `
+                    <div style="display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border-bottom:1px solid #f1f5f9;border-radius:8px;cursor:pointer;" onclick="document.getElementById('labplus-instant-search-drop').style.display='none'; if(typeof triggerCustomPrintForCurrent==='function') triggerCustomPrintForCurrent(${v.id});">
+                        <div>
+                            <strong style="color:#0f172a;font-size:13px;display:block;">${v.name}</strong>
+                            <span style="font-size:11px;color:#64748b;">${v.date || ''} | الرمز: ${v.barcode || '-'}</span>
+                        </div>
+                        <span style="background:#0f766e;color:#fff;padding:4px 10px;border-radius:8px;font-size:11px;font-weight:bold;">طباعة التقرير</span>
+                    </div>
+                `).join('');
+            }
+            drop.style.display = 'block';
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!parent.contains(e.target)) drop.style.display = 'none';
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', attachSearch);
+    setTimeout(attachSearch, 600);
+})();
