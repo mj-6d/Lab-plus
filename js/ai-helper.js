@@ -238,3 +238,104 @@ document.addEventListener('click', function(e) {
         openLabAIModal();
     }
 }, true);
+// ميزة الإدخال الصوتي الذكي للنتائج (Voice-to-Result Entry)
+(function initVoiceResultEntry() {
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+    let isListening = false;
+
+    const voiceAliases = {
+        'سكر': ['FBS', 'GLU', 'RBS'], 'الصائم': ['FBS'], 'التراكمي': ['HBA1C'],
+        'هيموغلوبين': ['HB', 'HGB'], 'دم': ['HB', 'CBC'], 'غدة': ['TSH'], 'درقية': ['TSH'],
+        'فيتامين': ['VITD', 'VITB12'], 'حديد': ['FERRITIN', 'IRON'], 'مخزون': ['FERRITIN'],
+        'كوليسترول': ['CHOL'], 'دهون': ['TG', 'CHOL'], 'يوريا': ['UREA'], 'كرياتينين': ['CREAT']
+    };
+
+    window.toggleLabVoiceDictation = function(btn) {
+        if (!SpeechRec) {
+            alert('متصفحك الحالي لا يدعم الإدخال الصوتي؛ يُنصح باستخدام متصفح Google Chrome.');
+            return;
+        }
+        if (isListening && recognition) {
+            recognition.stop();
+            return;
+        }
+
+        recognition = new SpeechRec();
+        recognition.lang = 'ar-IQ';
+        recognition.continuous = true;
+        recognition.interimResults = false;
+
+        recognition.onstart = () => {
+            isListening = true;
+            btn.innerHTML = '🔴 جاري الاستماع... انطق الفحص والنتيجة';
+            btn.style.background = '#dc2626';
+        };
+
+        recognition.onend = () => {
+            isListening = false;
+            btn.innerHTML = '🎤 إملاء صوتي للنتائج';
+            btn.style.background = 'linear-gradient(135deg,#0f766e,#0284c7)';
+        };
+
+        recognition.onresult = (event) => {
+            const transcript = event.results[event.results.length - 1][0].transcript.trim().toLowerCase();
+            const numMatch = transcript.match(/[\d]+(\.[\d]+)?/);
+            if (!numMatch) return;
+            const val = numMatch[0];
+
+            const modal = btn.closest('.fixed, [id*="modal"]') || document;
+            const inputs = Array.from(modal.querySelectorAll('input[id^="res-val-"]'));
+            let matchedInput = null;
+
+            // 1. المطابقة المباشرة برمز الفحص أو النص المجاور له في السطر
+            for (const inp of inputs) {
+                const code = inp.id.replace('res-val-', '').toLowerCase();
+                const rowTxt = (inp.closest('tr, div')?.innerText || '').toLowerCase();
+                if (transcript.includes(code) || (rowTxt && transcript.split(' ').some(w => w.length > 2 && rowTxt.includes(w)))) {
+                    matchedInput = inp;
+                    break;
+                }
+            }
+
+            // 2. المطابقة عبر المرادفات الطبية العربية
+            if (!matchedInput) {
+                for (const [word, codes] of Object.entries(voiceAliases)) {
+                    if (transcript.includes(word)) {
+                        matchedInput = inputs.find(i => codes.includes(i.id.replace('res-val-', '').toUpperCase()));
+                        if (matchedInput) break;
+                    }
+                }
+            }
+
+            if (matchedInput) {
+                matchedInput.value = val;
+                matchedInput.dispatchEvent(new Event('input', { bubbles: true }));
+                matchedInput.style.background = '#dcfce7';
+                matchedInput.style.borderColor = '#16a34a';
+                setTimeout(() => { matchedInput.style.background = ''; }, 1500);
+            }
+        };
+
+        recognition.start();
+    };
+
+    // حقن زر الإملاء الصوتي تلقائياً داخل نافذة إدخال النتائج عند فتحها
+    new MutationObserver(() => {
+        const resInputs = document.querySelectorAll('input[id^="res-val-"]');
+        if (resInputs.length === 0) return;
+        const container = resInputs[0].closest('.fixed, [id*="modal"]');
+        if (!container || container.querySelector('#lab-voice-dictate-btn')) return;
+
+        const targetHeader = container.querySelector('table')?.parentElement || resInputs[0].parentElement;
+        if (targetHeader) {
+            const vBtn = document.createElement('button');
+            vBtn.id = 'lab-voice-dictate-btn';
+            vBtn.type = 'button';
+            vBtn.innerHTML = '🎤 إملاء صوتي للنتائج';
+            vBtn.style.cssText = 'width:100%;margin-bottom:10px;background:linear-gradient(135deg,#0f766e,#0284c7);color:#fff;padding:10px;border-radius:12px;font-weight:800;font-size:13px;border:none;cursor:pointer;box-shadow:0 4px 10px rgba(15,118,110,0.25);';
+            vBtn.onclick = () => toggleLabVoiceDictation(vBtn);
+            targetHeader.insertAdjacentElement('beforebegin', vBtn);
+        }
+    }).observe(document.body, { childList: true, subtree: true });
+})();
